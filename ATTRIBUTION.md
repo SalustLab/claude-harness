@@ -20,6 +20,7 @@ on 2026-11-11.
 | `web-design-guidelines` | [Vercel Labs: agent-skills @ 1a2c79d](https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4/skills/web-design-guidelines); rules snapshot from [web-interface-guidelines @ 434b7f9](https://github.com/vercel-labs/web-interface-guidelines/tree/434b7f913646) | MIT |
 | `skill-creator`, including grader and comparator agents | [Anthropic: skill-creator @ 2c5958e](https://github.com/anthropics/skills/tree/2c5958ecac7c/skills/skill-creator) | Apache-2.0 |
 | `using-git-worktrees` | [Jesse Vincent / obra: Superpowers @ 22f0b46](https://github.com/obra/superpowers/tree/22f0b463e7a5/skills/using-git-worktrees) | MIT |
+| `handoff` | [Matt Pocock: handoff @ adadb05](https://github.com/mattpocock/skills/tree/adadb05629fd/skills/productivity/handoff) | MIT |
 
 Optional, not vendored: the router's Ponytail gate refers to the
 [`ponytail`](https://github.com/DietrichGebert/ponytail) plugin (MIT, Dietrich

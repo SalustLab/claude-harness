@@ -1,6 +1,6 @@
 # claude-harness
 
-My portable development harness for Claude Code: sixteen reusable skills, a small
+My portable development harness for Claude Code: seventeen reusable skills, a small
 instruction file and an agent-friendly installer. Clone it, ask your agent to
 review and apply it to a project or user profile, and keep your existing setup.
 
@@ -76,6 +76,7 @@ for collisions, upgrades, backup recovery, removal and optional tools.
 | `skill-scanner` | Audit an external skill before importing or updating it. | [Sentry](https://github.com/getsentry/skills/tree/e94f22214528/skills/skill-scanner) |
 | `skill-creator` | Create, validate and evaluate skills with this harness's conventions. | [Anthropic](https://github.com/anthropics/skills/tree/2c5958ecac7c/skills/skill-creator) |
 | `using-git-worktrees` | Optional isolated Git worktree, only on explicit request. | [obra/superpowers](https://github.com/obra/superpowers/tree/22f0b463e7a5/skills/using-git-worktrees) |
+| `handoff` | Manual `/handoff`: compact the conversation into a handoff document for another agent (unmodified upstream). | [Matt Pocock](https://github.com/mattpocock/skills/tree/adadb05629fd/skills/productivity/handoff) |
 
 All of the above skills were modified by me to work better together, with this harness.
 They're not the same as their original versions.

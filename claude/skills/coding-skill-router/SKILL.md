@@ -48,6 +48,7 @@ direct read skips the skill's hooks. Do not invent tools or capabilities.
 | External skill import or upstream skill update | `skill-scanner`, then `skill-creator` | Scan before copying anything into a skills folder; never run the target's scripts. |
 | Skill creation, tuning or evaluation | `skill-creator` | Register new skills in this router; never add a second router. |
 | Explicit request for an isolated Git worktree | `using-git-worktrees` | Git only; never automatic and never a prerequisite. |
+| User types `/handoff` to pass the session to another agent | `handoff` | Manual only (`disable-model-invocation`); never selected automatically. |
 | "Is it done?" or "is it ready to deliver?" | `release-readiness` | Task level for completion; Release level for merge, homologation or publication. |
 
 Select multiple skills when the task spans concerns, but do not load every skill

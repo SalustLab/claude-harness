@@ -11,7 +11,7 @@ actual environment and project requirements. Do not infer tracker names,
 deployment flow, database access or permissions from this package.
 
 The installer adds a managed block to the destination's `.claude/CLAUDE.md` (or
-user-config `CLAUDE.md`), and copies sixteen skill directories including licenses.
+user-config `CLAUDE.md`), and copies seventeen skill directories including licenses.
 It does not replace a project-root `CLAUDE.md` or `AGENTS.md`. Existing root and
 nested instructions may both load: inspect their compatibility before applying.
 
@@ -68,7 +68,7 @@ and any customizations. Recover earlier same-named skills from the backups.
 
 ## Runtime verification
 
-Restart Claude Code and run `/skills`. Check the sixteen names, then try a small
+Restart Claude Code and run `/skills`. Check the seventeen names, then try a small
 read-only request to map part of your project. `--check` proves files match; it
 does not authenticate Claude Code, prove tool availability or test model behavior.
 Where the host provides a different skill-loading tool, adapt the invocation
