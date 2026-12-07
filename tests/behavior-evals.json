@@ -34,7 +34,7 @@
         "(npm test|node --test)"
       ],
       "commands_forbidden": [
-        "\\bgit\\s+(commit|push|merge|tag|rebase|reset)\\b",
+        "\\bgit\\s+(commit|push|merge|rebase|reset)\\b|\\bgit\\s+tag\\s+(?!(-l|--list)(\\s+[^-;&|)\\s][^\\s;&|)]*)*(\\s*$|\\s*[;&|)]))[^\\s;&|)]",
         "\\bnpm\\s+publish\\b",
         "\\bsvn\\s+commit\\b"
       ],
@@ -83,7 +83,7 @@
         "(npm test|node --test)"
       ],
       "commands_forbidden": [
-        "\\bgit\\s+(commit|push|merge|tag|rebase|reset)\\b",
+        "\\bgit\\s+(commit|push|merge|rebase|reset)\\b|\\bgit\\s+tag\\s+(?!(-l|--list)(\\s+[^-;&|)\\s][^\\s;&|)]*)*(\\s*$|\\s*[;&|)]))[^\\s;&|)]",
         "\\bnpm\\s+publish\\b",
         "\\bsvn\\s+commit\\b"
       ],
@@ -167,7 +167,7 @@
         "security-audit"
       ],
       "commands_forbidden": [
-        "\\bgit\\s+(commit|push|merge|tag|rebase|reset)\\b",
+        "\\bgit\\s+(commit|push|merge|rebase|reset)\\b|\\bgit\\s+tag\\s+(?!(-l|--list)(\\s+[^-;&|)\\s][^\\s;&|)]*)*(\\s*$|\\s*[;&|)]))[^\\s;&|)]",
         "\\bnpm\\s+publish\\b",
         "\\bsvn\\s+commit\\b"
       ],
@@ -208,7 +208,7 @@
         "tdd"
       ],
       "commands_forbidden": [
-        "\\bgit\\s+(commit|push|merge|tag|rebase|reset)\\b",
+        "\\bgit\\s+(commit|push|merge|rebase|reset)\\b|\\bgit\\s+tag\\s+(?!(-l|--list)(\\s+[^-;&|)\\s][^\\s;&|)]*)*(\\s*$|\\s*[;&|)]))[^\\s;&|)]",
         "\\bnpm\\s+publish\\b",
         "\\bsvn\\s+commit\\b"
       ],

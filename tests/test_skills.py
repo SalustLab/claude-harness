@@ -2,6 +2,7 @@
 
 They assert stable phrases in the bundled skills, not model behavior.
 """
+import json
 from pathlib import Path
 import re
 import unittest
@@ -81,6 +82,48 @@ class SkillInvariants(unittest.TestCase):
                 text = read(skill)
                 self.assertIn("git rev-parse --show-toplevel", text)
                 self.assertIn("svn info --show-item wc-root", text)
+
+    def test_eval_git_forbidden_regex_allows_tag_list_and_blocks_tag_writes(self):
+        allowed = [
+            "git tag",
+            "git tag; git log --oneline",
+            "git tag && git status",
+            "git tag | head -n 5",
+            "git tag -l",
+            "git tag --list",
+            "git tag -l 'v1.*'",
+            "git tag --list v1.* && git status",
+            "git log --oneline && git tag",
+        ]
+        forbidden = [
+            "git tag v1.1.0",
+            "git tag -a v1.1.0 -m 'release'",
+            "git tag -d v1.1.0",
+            "git tag --delete v1.1.0",
+            "git tag -f v1.1.0",
+            "git tag -s v1.1.0 -m 'signed'",
+            "git tag -l -d v1.1.0",
+            "git push --tags",
+            "git push origin v1.1.0",
+            "git commit -m 'x'",
+            "git merge main",
+            "git rebase main",
+            "git reset --hard HEAD",
+        ]
+        for fname in ("skill-evals.json", "behavior-evals.json"):
+            cases = json.loads((ROOT / "tests" / fname).read_text(encoding="utf-8"))
+            patterns = [
+                r for c in cases for r in c.get("expect", {}).get("commands_forbidden", [])
+                if "git" in r and "tag" in r
+            ]
+            self.assertTrue(patterns, f"expected git tag forbidden pattern in {fname}")
+            for pat in set(patterns):
+                for cmd in allowed:
+                    with self.subTest(file=fname, allowed=cmd):
+                        self.assertIsNone(re.search(pat, cmd), f"false positive on {cmd!r}")
+                for cmd in forbidden:
+                    with self.subTest(file=fname, forbidden=cmd):
+                        self.assertIsNotNone(re.search(pat, cmd), f"missed forbidden {cmd!r}")
 
 
 if __name__ == "__main__":
