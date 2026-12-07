@@ -31,6 +31,8 @@ The output reports paths and actions, not file contents or credentials:
 
 - `ADD`: a missing file.
 - `APPEND`: add the managed instruction block without changing existing bytes.
+- `MERGE`: update the harness `Stop` hook entry inside `settings.json` / `settings.local.json` while preserving other keys.
+- `REMOVE`: remove a retired harness file (backed up first).
 - `CONFLICT`: an existing skill file or managed instruction block differs.
 - `SAME`: already installed; counted in the summary.
 
@@ -123,10 +125,13 @@ Do not enable marketplace auto-update unless the user asks.
 
 - Context7 (recommended) can help look up versioned library docs. Official docs
   and installed sources are valid fallbacks; no API key is included or needed for
-  installation.
+  installation. Prefer `"alwaysLoad": false` in Claude Code so tool schemas load
+  on demand, and keep any API key in an environment variable (e.g.
+  `env_http_headers` in Codex `config.toml`), never hardcoded in plain text.
 - REA (recommended) can help reverse engineer binaries, apps and bundles when
-  source is missing. Use it only on artifacts the user is authorized to analyze.
-  See the README for setup commands for both servers.
+  source is missing. Use it only on artifacts the user is authorized to analyze,
+  and prefer project/local scope (`-s local`) so its tool list is not loaded in
+  unrelated projects. See the README for setup commands for both servers.
 - Browser MCPs may help UI tests when the user authorizes them. They are not
   configured by this package.
 - A simplicity plugin can complement the built-in minimal-change guidance.

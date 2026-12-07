@@ -60,7 +60,7 @@ Use quoted paths with spaces. On Windows, `py -3` can replace `python`; on
 macOS/Linux the command may be `python3`. `--user` respects `CLAUDE_CONFIG_DIR`;
 `--config-dir PATH` provides an explicit override for user scope.
 
-Restart Claude Code and check `/skills`. Upgrading from the router-based version? See [the migration guide](docs/MIGRATION.md). Read [the installation guide](docs/INSTALL.md)
+Restart Claude Code and check `/skills`. Upgrading from the router-based version? See [the migration guide](docs/MIGRATION.md) and [CHANGELOG.md](CHANGELOG.md). Read [the installation guide](docs/INSTALL.md)
 for collisions, upgrades, backup recovery, removal and optional tools.
 
 ## Included workflows
@@ -149,12 +149,28 @@ installed packages and local sources, and reports the lookup as not performed.
 
 Existing MCPs, plugins, model choices, credentials and unrelated skills are left
 alone. The only settings change is one `Stop` hook entry that runs
-`hooks/task-gate.py`: when a turn edited files (Edit/Write or a shell write) and
-release-readiness has not run since, it asks once for the closing Task gate.
-It reads the session transcript, calls no model and never blocks twice in a row.
+`hooks/task-gate.py`: when a turn edited files (directly, via a shell write, or
+inside a subagent spawned in that turn) and `release-readiness` has not run
+since, it asks once for the closing Task gate. It reads the session transcript,
+calls no model and never blocks twice in a row. It is a best-effort reminder,
+not an absolute guarantee: edits made by arbitrary Python/Node scripts,
+formatters/code generators, file-mutating Git commands other than `git apply`,
+or async subagents that finish after the turn stops are not detected.
 Earlier `skills/coding-skill-router` files are removed with a backup. There is no command that snapshots your profile back into
 this public repository. Optional visual brainstorming uses bundled Node/Bash
 helpers only after user acceptance; the core harness works without them.
+
+## Context budget and validation
+
+Measured on Claude Code CLI (`-p`, Sonnet, median of 3 runs with zero spread via `scripts/measure-context.ps1`):
+
+- **Harness startup overhead (versioned payload):** `4.3k → 3.4k` tokens (`/context` delta over clean platform: `1.3k` `CLAUDE.md` + `2.1k` listing for 11 model-invocable skills; `+3.6k` first-request API tokens). Removing the 220-line router also eliminates its per-task load.
+- **Task consumption (isolated evals, 2 runs each):** skill evals dropped from `6.11M` to `5.22M` tokens (`−14.5%`, `$7.65 → $6.50`, `35/38 → 37/38`), and behavioral evals dropped from `3.36M` to `2.33M` tokens (`−30.7%`, `$3.25 → $2.69`, `10/14 → 13/14`).
+- **Platform and environment (separate from harness):** most of a session's startup window comes from the host platform, interactive/desktop surfaces, synced account skills and MCP schemas. Scoping MCP servers to the projects that need them and enabling deferred loading (`alwaysLoad: false`) reduces startup context further without changing the harness.
+
+**Known limitations:**
+- **Task Gate:** heuristic reminder only (see limitations above); Codex uses an instruction-only equivalent because it has no harness Stop hook.
+- **Evals:** 2 runs per scenario on short isolated fixtures; single-run formatting or reasoning variance can occur, and automated eval scripts target Claude Code (`claude -p`), while Codex is verified via installer checks and runtime smoke sessions.
 
 ## Development
 
