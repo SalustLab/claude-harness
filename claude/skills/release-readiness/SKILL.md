@@ -1,6 +1,6 @@
 ---
 name: release-readiness
-description: Evidence-based readiness audit at two levels - Task Readiness (was the requested task really done? works from the user's request when no ticket exists) and Release Readiness (can the changes be delivered, merged, sent to homologation or published?). Finds the specification, builds a requirement-to-evidence matrix, runs implementation, quality and manual-validation checklists, and decides GO, NO-GO or CONDITIONAL per level. Corporate mode for tickets with formal acceptance criteria. Works on Git and SVN, on finished or partial work. Use when asked whether a task, branch, revision or ticket is done or ready to deliver, release, close or send to homologation, and as the closing Task Readiness gate of a relevant implementation; PT - "ta pronto pra entregar?", "a tarefa ta concluida?", "valida o chamado", "checklist de entrega", "o que falta pra fechar?", "pode mandar pra homologacao?". Read-only; never publishes, deploys or updates tickets. Not for trivial edits.
+description: Evidence-based readiness audit: Task Readiness (was the requested task really done?) and Release Readiness (can it be delivered, merged, sent to homologation or published?), with a requirement-to-evidence matrix and a GO, NO-GO or CONDITIONAL decision. Corporate mode for tickets with acceptance criteria; Git and SVN. Use when asked whether a task, branch, revision or ticket is done or ready to deliver, and as the closing Task gate of an implementation that adds or changes behavior; PT - "ta pronto pra entregar?", "a tarefa ta concluida?", "valida o chamado", "o que falta pra fechar?", "pode mandar pra homologacao?". Read-only. Not for trivial edits.
 metadata:
   short-description: Requirement-to-evidence delivery audit (GO / NO-GO / CONDITIONAL)
   source: original (claude-harness)
@@ -16,7 +16,7 @@ Answer one question with evidence: **does this delivery meet what was asked, and
 | Level | Question | Specification |
 | --- | --- | --- |
 | **Task Readiness** | Was the requested task actually completed? Personal features, tickets, bug fixes, refactors, behavior changes, multi-file work | The user's request and the decisions recorded since then are enough; a ticket's formal criteria when one exists |
-| **Release Readiness** | Is this set of changes ready to deliver, merge, send to homologation, distribute or publish? | Task Readiness of the delivery scope plus the release requirements (Step 7) |
+| **Release Readiness** | Is this set of changes ready to deliver, merge, send to homologation, distribute or publish? | Task Readiness of the delivery scope plus the release requirements (Step 7, in `references/corporate-and-release.md`) |
 
 Pick the level from the question: "is it done / what is missing / close the task" is Task; "deliver, release, publish, merge, homologation, close the version" is Release. The closing gate after an implementation is Task. A Task Readiness `GO` never implies a Release Readiness `GO`: the task can be done while the release still waits for homologation, hardware validation or an external approval.
 
@@ -132,38 +132,9 @@ For each pending item, produce an objective checklist row. It stays `NOT_RUN` (o
 | --- | --- | --- | --- | --- | --- |
 | M1 | Upload firmware to the ESP32 and power the board | LED blinks at 2 Hz | video or measured interval | user | NOT_RUN |
 
-## Step 6: Corporate Mode (tickets)
+## Steps 6-7: Corporate Mode and Release Requirements
 
-Applies when the work is tied to a ticket, formal business requirement or documented acceptance criteria. Run every step:
-
-1. Identify the ticket and the applicable documentation, or record that they are unavailable.
-2. Extract every acceptance criterion verbatim.
-3. Map each criterion to the changes that implement it.
-4. Check each scenario described in the ticket.
-5. Check business rules and their exceptions.
-6. Check impact on existing features (regressions in related screens, reports, integrations).
-7. Identify the evidence the ticket or the process requires (screenshots, logs, scripts, test reports).
-8. Check homologation requirements (environment, who validates, data).
-9. Identify pending approvals and deploy steps, as information only.
-10. Produce the final acceptance checklist.
-
-**Every known acceptance criterion gets an explicit status.** Code existence alone is never evidence of acceptance. A ticket is not ready while any mandatory criterion is not `PASS` (or justified `N/A`).
-
-**Ticket unavailable**: say so, label the result "technical review only, not an acceptance verdict against official criteria", and do not invent the missing criteria. The decision cannot be `GO`.
-
-## Step 7: Release Requirements (Release Readiness only)
-
-On top of Task Readiness for the whole delivery scope, check what the project, ticket or release process actually requires; mark the rest `N/A` with the reason:
-
-- Full delivery scope and integration with other changes in it (conflicts, ordering).
-- Build and the test suites the project requires before delivery.
-- Environment compatibility, migrations and configuration for each target environment.
-- Security and regressions across the delivery, not only the last task.
-- Versioning, changelog and release documentation.
-- Real-hardware, homologation and other real-environment evidence (Step 5).
-- Approvals and external requirements; deployment risks and rollback notes, as information only.
-
-Never report `Release Readiness: GO` without assessing these items.
+When the work is tied to a ticket, formal business requirement or documented acceptance criteria, or the level is Release Readiness, read `references/corporate-and-release.md` before deciding and run its steps. In corporate mode every known acceptance criterion gets an explicit status, and an unavailable ticket means "technical review only" and never `GO`. Never report `Release Readiness: GO` without assessing the release requirements there.
 
 ## Step 8: Decision
 
