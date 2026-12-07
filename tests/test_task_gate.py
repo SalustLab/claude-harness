@@ -50,6 +50,22 @@ class NeedsGate(unittest.TestCase):
         self.assertFalse(gate.needs_gate(lines(prompt(), side)))
         self.assertTrue(gate.needs_gate(lines(prompt(), tool("Edit"), meta)))
 
+    def test_shell_writes_count_as_edits(self):
+        for cmd in ["cat > src/cart.js <<'EOF'\nx\nEOF", "echo hi >> notes.md", "sed -i 's/a/b/' f.js",
+                    "Set-Content a.txt 'x'", "git apply fix.patch", "rm old.js"]:
+            self.assertTrue(gate.needs_gate(lines(prompt(), tool("Bash", command=cmd))), cmd)
+
+    def test_shell_reads_do_not(self):
+        for cmd in ["git status --short; cat src/*.js", "npm test 2>&1", "ls > /dev/null", "node -e \"a=>b\"",
+                    "git diff HEAD | head", "[ $a -gt 1 ] && echo ok", "Get-Content a.txt 2>$null",
+                    "python - <<'EOF'\nif a > b: print(a)\nEOF", "npm test > /tmp/out.txt", "cp a.js $TEMP/a.js"]:
+            self.assertFalse(gate.needs_gate(lines(prompt(), tool("Bash", command=cmd))), cmd)
+
+    def test_compaction_mid_turn_keeps_pending_edit(self):
+        summary = dict(prompt("This session is being continued..."), isCompactSummary=True)
+        boundary = {"type": "system", "subtype": "compact_boundary"}
+        self.assertTrue(gate.needs_gate(lines(prompt(), tool("Edit"), boundary, summary, tool("Read"))))
+
     def test_namespaced_skill_and_bad_lines(self):
         self.assertFalse(gate.needs_gate(["not json", *lines(prompt(), tool("Edit"), tool("Skill", skill="x:release-readiness"))]))
 

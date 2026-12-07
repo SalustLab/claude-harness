@@ -7,9 +7,28 @@ tool after the last release-readiness invocation. The model then runs the gate o
 change added no behavior. Python 3.10+, standard library only. Any error lets the stop through.
 """
 import json
+import re
 import sys
 
 EDIT_TOOLS = {"Edit", "MultiEdit", "Write", "NotebookEdit"}
+SHELL_TOOLS = {"Bash", "PowerShell"}
+# shortcut: a heuristic for shell commands that write files (redirect to a file, in-place edits, file
+# cmdlets); a false positive costs one extra "no behavior change" line, a miss skips the gate.
+SHELL_WRITE = re.compile(
+    r"(?<![0-9&<>=-])>>?\s*(?!&|\s*/dev/null|\s*\$null|\s*nul\b)[\"']?[\w.~/\\$-]"
+    r"|\bsed\s+(-\w+\s+)*-i|\btee\b|\b(cp|mv|rm|touch|patch)\s|\bgit\s+apply\b"
+    r"|\b(Set-Content|Add-Content|Out-File|New-Item|Copy-Item|Move-Item|Remove-Item)\b",
+    re.IGNORECASE,
+)
+HEREDOC_BODY = re.compile(r"(<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n).*?\n\s*\2\b", re.DOTALL)
+SCRATCH = re.compile(r"/tmp/|\btemp\b|scratchpad|\$TEMP|\$env:TEMP", re.IGNORECASE)
+
+
+def shell_writes(command):
+    """True when a shell command likely writes project files (heredoc bodies and temp targets ignored)."""
+    command = HEREDOC_BODY.sub(r"\1", command)
+    # shortcut: a write is ignored when the rest of its line names a temp path
+    return any(not SCRATCH.search(command[m.start():].split("\n")[0]) for m in SHELL_WRITE.finditer(command))
 REASON = (
     "Closing Task gate: this turn edited files and release-readiness has not run since. If the "
     "edits add or change behavior, invoke the release-readiness skill at the Task level before the "
@@ -20,7 +39,7 @@ REASON = (
 
 def is_prompt(entry):
     """A user entry typed by the user (not a tool result or an injected meta message)."""
-    if entry.get("type") != "user" or entry.get("isMeta") or entry.get("isSidechain"):
+    if entry.get("type") != "user" or entry.get("isMeta") or entry.get("isSidechain") or entry.get("isCompactSummary"):
         return False
     content = (entry.get("message") or {}).get("content")
     if isinstance(content, str):
@@ -46,9 +65,10 @@ def needs_gate(lines):
             if not isinstance(block, dict) or block.get("type") != "tool_use":
                 continue
             name = block.get("name")
-            if name in EDIT_TOOLS:
+            inp = block.get("input") or {}
+            if name in EDIT_TOOLS or (name in SHELL_TOOLS and shell_writes(str(inp.get("command", "")))):
                 pending = True
-            elif name == "Skill" and "release-readiness" in str((block.get("input") or {}).get("skill", "")):
+            elif name == "Skill" and "release-readiness" in str(inp.get("skill", "")):
                 pending = False
     return pending
 
