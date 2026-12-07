@@ -90,6 +90,8 @@ class InstallTests(unittest.TestCase):
         old.write_bytes(b"old router")
         self.run_install("--apply")
         self.assertFalse(old.exists())
+        self.assertFalse(old.parent.exists())
+        self.assertTrue((self.config / "skills").is_dir())
         backups = list((self.config / ".harness-backups").glob("*/skills/coding-skill-router/SKILL.md"))
         self.assertEqual([b.read_bytes() for b in backups], [b"old router"])
 

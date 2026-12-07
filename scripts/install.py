@@ -173,6 +173,12 @@ def apply_plan(destination, plan):
                 else:
                     atomic_write(target, before)
         raise
+    for _, target, _, after, _ in changed:  # drop folders a retirement left empty
+        if after is None:
+            for folder in target.parents:
+                if folder == destination or not folder.is_dir() or any(folder.iterdir()):
+                    break
+                folder.rmdir()
     return len(changed), backup
 
 
