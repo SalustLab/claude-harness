@@ -11,6 +11,7 @@ import uuid
 
 SOURCE = Path(__file__).resolve().parents[1] / "claude"
 CODEX = SOURCE.parent / "codex" / "AGENTS.md"
+CODEX_SKIP = {"skill-creator"}  # Claude-specific eval tooling; Codex ships its own skill-creator
 START = b"<!-- claude-harness:start -->"
 END = b"<!-- claude-harness:end -->"
 HOOK = "hooks/task-gate.py"
@@ -71,7 +72,8 @@ def plan_install(destination, settings_name="settings.json", codex_home=None):
     plan = []
     instructions = Path("CLAUDE.md")
     if codex_home:
-        sources = [p for p in sources if p.relative_to(SOURCE).parts[0] == "skills"] + [SOURCE / "CLAUDE.md"]
+        sources = [p for p in sources if p.relative_to(SOURCE).parts[0] == "skills"
+                   and p.relative_to(SOURCE).parts[1] not in CODEX_SKIP] + [SOURCE / "CLAUDE.md"]
         instructions = Path("AGENTS.md")
     for source in sources:
         if source.is_symlink():

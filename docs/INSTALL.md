@@ -81,7 +81,8 @@ instead of inventing tool names.
 ## Codex
 
 `python scripts/install.py --user --codex` (then `--apply`, `--check`) installs the
-same skills as native Codex skills in `~/.agents/skills` and writes `claude/CLAUDE.md`
+skills (except the Claude-specific `skill-creator`; Codex has its own) as native
+Codex skills in `~/.agents/skills` and writes `claude/CLAUDE.md`
 plus `codex/AGENTS.md` as one managed block in `$CODEX_HOME/AGENTS.md`; text outside
 the block stays. Files of the retired router in the deprecated `$CODEX_HOME/skills`
 are removed with a backup. No hook, MCP or `config.toml` change is made. Codex reads
