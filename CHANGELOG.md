@@ -14,6 +14,7 @@ All notable changes to `claude-harness` are documented in this file.
 
 ### Added
 
+- **Gemini / Antigravity install mode (`scripts/install.py --user --gemini`).** Installs the 15 native skills into `~/.agents/skills` (shared with Codex) and merges `claude/CLAUDE.md` + `gemini/GEMINI.md` into a managed block in `$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`), without touching `mcp_config.json`, plugins or hooks.
 - **Codex install mode (`scripts/install.py --user --codex`).** Installs 15 native skills into `~/.agents/skills` (excluding Claude-specific `skill-creator`) and merges `claude/CLAUDE.md` + `codex/AGENTS.md` into a managed block in `$CODEX_HOME/AGENTS.md`, without touching `config.toml`, MCPs or hooks.
 - **Reproducible context measurement (`scripts/measure-context.ps1`).** Measures startup context across `platform`, `harness`, `user`, `user+plugins`, `full` and `project` scenarios using both `/context` and first-request API token counts.
 - **Behavioral outcome evals (`tests/behavior-evals.json`).** 7 end-to-end scenarios grading actual code outcomes (hidden acceptance tests, diff snapshots, plan-only/read-only invariants) in addition to skill activation.

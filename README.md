@@ -56,6 +56,11 @@ preview, `--apply` and `--check` steps. With `--codex`, `--config-dir` sets
 tooling and Codex ships its own) and no hook; the closing gate is an instruction
 there.
 
+For Gemini / Antigravity (user scope), add `--gemini`: it shares the same fifteen
+skills in `~/.agents/skills` and writes the managed rule block to
+`$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`), with no hook or MCP
+changes. With `--gemini`, `--config-dir` sets `$GEMINI_CONFIG_DIR`.
+
 Use quoted paths with spaces. On Windows, `py -3` can replace `python`; on
 macOS/Linux the command may be `python3`. `--user` respects `CLAUDE_CONFIG_DIR`;
 `--config-dir PATH` provides an explicit override for user scope.
