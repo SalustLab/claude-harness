@@ -114,7 +114,7 @@ Run or collect only what is relevant and safe, and reuse valid evidence:
 | Build, unit, integration, E2E, regression tests | Project's own commands; record the command and the result |
 | Lint / static analysis / formatting | Project's configured tools |
 | Code review | `diff-review` on the delivery scope for medium+ deliveries or when the project requires review |
-| Security | `security-audit` when the change touches a sensitive surface (auth, permissions, input to SQL/shell/HTML/paths/URLs, uploads, parsing, secrets, integrations) |
+| Security | Invoke the `security-audit` skill once per scope when the change touches a sensitive surface (auth, permissions, input to SQL/shell/HTML/paths/URLs, uploads, parsing, secrets, integrations), even when the change is itself a security fix; your own review does not replace it |
 | UX and accessibility | `web-design-guidelines` when UI changed and UX is in scope; visual checks stay manual (Step 5) |
 | Complexity | No unneeded abstraction, dependency or speculative code; no separate audit |
 | Environment compatibility, dependencies, configuration | Inspect manifests, lockfiles and config changes |
