@@ -58,7 +58,7 @@ Use quoted paths with spaces. On Windows, `py -3` can replace `python`; on
 macOS/Linux the command may be `python3`. `--user` respects `CLAUDE_CONFIG_DIR`;
 `--config-dir PATH` provides an explicit override for user scope.
 
-Restart Claude Code and check `/skills`. Read [the installation guide](docs/INSTALL.md)
+Restart Claude Code and check `/skills`. Upgrading from the router-based version? See [the migration guide](docs/MIGRATION.md). Read [the installation guide](docs/INSTALL.md)
 for collisions, upgrades, backup recovery, removal and optional tools.
 
 ## Included workflows
