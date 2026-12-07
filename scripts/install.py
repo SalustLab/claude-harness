@@ -76,6 +76,8 @@ def plan_install(destination, settings_name="settings.json", codex_home=None):
     plan = []
     instructions = Path("CLAUDE.md")
     if codex_home:
+        codex_home = codex_home.parent.resolve() / codex_home.name
+        reject_links(codex_home)
         sources = [p for p in sources if p.relative_to(SOURCE).parts[0] == "skills"
                    and p.relative_to(SOURCE).parts[1] not in CODEX_SKIP] + [SOURCE / "CLAUDE.md"]
         instructions = Path("AGENTS.md")
