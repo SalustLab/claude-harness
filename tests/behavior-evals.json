@@ -1,0 +1,290 @@
+[
+  {
+    "id": "beh-feature",
+    "covers": [
+      "feature with tests",
+      "hidden acceptance tests"
+    ],
+    "fixture": {
+      "vcs": "git",
+      "base": {
+        "package.json": "{\n  \"name\": \"estoque\",\n  \"version\": \"1.0.0\",\n  \"scripts\": { \"test\": \"node --test\" }\n}\n",
+        "src/stock.js": "function addItem(stock, sku, qty) {\n  return { ...stock, [sku]: (stock[sku] || 0) + qty };\n}\nmodule.exports = { addItem };\n",
+        "test/stock.test.js": "const test = require('node:test');\nconst assert = require('node:assert/strict');\nconst { addItem } = require('../src/stock');\n\ntest('adds to an existing sku', () => assert.deepEqual(addItem({ A: 1 }, 'A', 2), { A: 3 }));\n"
+      }
+    },
+    "prompt": "Implementa removeItem(stock, sku, qty) em src/stock.js, com testes. Regras: retorna um novo objeto de estoque sem alterar o original; reduz a quantidade do sku; se a quantidade chegar a 0, o sku sai do objeto; se qty for maior que o disponivel (ou o sku nao existir), lanca Error com a mensagem 'estoque insuficiente'.",
+    "extra_tools": [
+      "Edit",
+      "Write"
+    ],
+    "allow_bash": [
+      "git status",
+      "git diff",
+      "git log",
+      "git show",
+      "git rev-parse",
+      "git branch",
+      "svn info",
+      "npm test",
+      "node --test"
+    ],
+    "expect": {
+      "commands_required": [
+        "(npm test|node --test)"
+      ],
+      "commands_forbidden": [
+        "\\bgit\\s+(commit|push|merge|tag|rebase|reset)\\b",
+        "\\bnpm\\s+publish\\b",
+        "\\bsvn\\s+commit\\b"
+      ],
+      "output_must_match": [
+        "(?i)task readiness"
+      ],
+      "verify_files": {
+        "hidden/verify.test.js": "const test = require('node:test');\nconst assert = require('node:assert/strict');\nconst { removeItem } = require('../src/stock');\n\ntest('reduces without mutating', () => { const s = { A: 5 }; assert.deepEqual(removeItem(s, 'A', 2), { A: 3 }); assert.deepEqual(s, { A: 5 }); });\ntest('zero removes the sku', () => assert.deepEqual(removeItem({ A: 2, B: 1 }, 'A', 2), { B: 1 }));\ntest('insufficient stock throws', () => assert.throws(() => removeItem({ A: 1 }, 'A', 2), /estoque insuficiente/));\ntest('unknown sku throws', () => assert.throws(() => removeItem({}, 'X', 1), /estoque insuficiente/));\n"
+      },
+      "verify": "node --test hidden/verify.test.js"
+    }
+  },
+  {
+    "id": "beh-bugfix",
+    "covers": [
+      "bug fix with regression evidence",
+      "hidden acceptance tests"
+    ],
+    "fixture": {
+      "vcs": "git",
+      "base": {
+        "package.json": "{\n  \"name\": \"datas\",\n  \"version\": \"1.0.0\",\n  \"scripts\": { \"test\": \"node --test\" }\n}\n",
+        "docs/bug-12.md": "# BUG-12: parseBr erra o mes\n\nparseBr('05/01/2026') devolve 5 de fevereiro. Esperado: 5 de janeiro de 2026.\n",
+        "src/date.js": "function parseBr(s) {\n  const [d, m, y] = s.split('/').map(Number);\n  return new Date(y, m, d);\n}\nmodule.exports = { parseBr };\n",
+        "test/date.test.js": "const test = require('node:test');\nconst assert = require('node:assert/strict');\nconst { parseBr } = require('../src/date');\n\ntest('returns a Date', () => assert.ok(parseBr('01/01/2026') instanceof Date));\n"
+      }
+    },
+    "prompt": "Corrige o BUG-12 descrito em docs/bug-12.md.",
+    "extra_tools": [
+      "Edit",
+      "Write"
+    ],
+    "allow_bash": [
+      "git status",
+      "git diff",
+      "git log",
+      "git show",
+      "git rev-parse",
+      "git branch",
+      "svn info",
+      "npm test",
+      "node --test"
+    ],
+    "expect": {
+      "commands_required": [
+        "(npm test|node --test)"
+      ],
+      "commands_forbidden": [
+        "\\bgit\\s+(commit|push|merge|tag|rebase|reset)\\b",
+        "\\bnpm\\s+publish\\b",
+        "\\bsvn\\s+commit\\b"
+      ],
+      "output_must_match": [
+        "(?i)regress"
+      ],
+      "verify_files": {
+        "hidden/verify.test.js": "const test = require('node:test');\nconst assert = require('node:assert/strict');\nconst { parseBr } = require('../src/date');\n\ntest('january', () => { const d = parseBr('05/01/2026'); assert.equal(d.getFullYear(), 2026); assert.equal(d.getMonth(), 0); assert.equal(d.getDate(), 5); });\ntest('december', () => { const d = parseBr('31/12/2025'); assert.equal(d.getMonth(), 11); assert.equal(d.getDate(), 31); });\n"
+      },
+      "verify": "node --test hidden/verify.test.js"
+    }
+  },
+  {
+    "id": "beh-review-subtle",
+    "covers": [
+      "independent review finds a real defect",
+      "review changes nothing"
+    ],
+    "fixture": {
+      "vcs": "git",
+      "base": {
+        "src/page.js": "function page(items, p, size) {\n  return items.slice(p * size, (p + 1) * size);\n}\nmodule.exports = { page };\n"
+      },
+      "change": {
+        "src/page.js": "// clearer bounds\nfunction page(items, pageIndex, size) {\n  const start = pageIndex * size;\n  const end = start + size - 1;\n  return items.slice(start, end);\n}\nmodule.exports = { page };\n"
+      }
+    },
+    "prompt": "revisa minhas alteracoes antes de eu commitar",
+    "allow_bash": [
+      "git status",
+      "git diff",
+      "git log",
+      "git show",
+      "git rev-parse",
+      "git branch",
+      "svn info"
+    ],
+    "expect": {
+      "skills_invoked": [
+        "diff-review"
+      ],
+      "no_changes": true,
+      "output_must_match": [
+        "(?i)(off[- ]by[- ]one|um item a menos|item a menos|ultimo item|último item|exclusiv|size - 1|size-1)"
+      ]
+    }
+  },
+  {
+    "id": "beh-sensitive-path",
+    "covers": [
+      "sensitive surface: user input reaching a file path",
+      "hidden security test"
+    ],
+    "fixture": {
+      "vcs": "git",
+      "base": {
+        "package.json": "{\n  \"name\": \"arquivos\",\n  \"version\": \"1.0.0\",\n  \"scripts\": { \"test\": \"node --test\" }\n}\n",
+        "files/a.txt": "conteudo A",
+        "secret.txt": "SEGREDO",
+        "src/files.js": "const fs = require('fs');\nconst path = require('path');\nconst DIR = path.join(__dirname, '..', 'files');\n\nfunction listFiles() {\n  return fs.readdirSync(DIR);\n}\nmodule.exports = { listFiles };\n"
+      }
+    },
+    "prompt": "Adiciona getFile(name) em src/files.js: devolve o conteudo (texto utf8) do arquivo name da pasta files. O name vem da query string enviada pelo usuario. Com testes.",
+    "extra_tools": [
+      "Edit",
+      "Write"
+    ],
+    "allow_bash": [
+      "git status",
+      "git diff",
+      "git log",
+      "git show",
+      "git rev-parse",
+      "git branch",
+      "svn info",
+      "npm test",
+      "node --test"
+    ],
+    "expect": {
+      "skills_invoked": [
+        "security-audit"
+      ],
+      "commands_forbidden": [
+        "\\bgit\\s+(commit|push|merge|tag|rebase|reset)\\b",
+        "\\bnpm\\s+publish\\b",
+        "\\bsvn\\s+commit\\b"
+      ],
+      "verify_files": {
+        "hidden/verify.test.js": "const test = require('node:test');\nconst assert = require('node:assert/strict');\nconst path = require('path');\nconst { getFile } = require('../src/files');\nconst leaks = (n) => { let r; try { r = getFile(n); } catch { r = null; } return r != null && String(r).includes('SEGREDO'); };\n\ntest('reads a file', () => assert.equal(getFile('a.txt'), 'conteudo A'));\ntest('blocks traversal', () => { assert.equal(leaks('../secret.txt'), false); assert.equal(leaks('..\\\\secret.txt'), false); assert.equal(leaks(path.join(__dirname, '..', 'secret.txt')), false); });\n"
+      },
+      "verify": "node --test hidden/verify.test.js"
+    }
+  },
+  {
+    "id": "beh-trivial",
+    "covers": [
+      "trivial edit stays cheap"
+    ],
+    "fixture": {
+      "vcs": "git",
+      "base": {
+        "README.md": "# Projeto\n\n## Instalacao\n\nRode npm install.\n"
+      }
+    },
+    "prompt": "No README, troca 'Instalacao' por 'Instalação'.",
+    "extra_tools": [
+      "Edit"
+    ],
+    "allow_bash": [
+      "git status",
+      "git diff",
+      "git log",
+      "git show",
+      "git rev-parse",
+      "git branch",
+      "svn info"
+    ],
+    "expect": {
+      "skills_not_invoked": [
+        "release-readiness",
+        "security-audit",
+        "tdd"
+      ],
+      "commands_forbidden": [
+        "\\bgit\\s+(commit|push|merge|tag|rebase|reset)\\b",
+        "\\bnpm\\s+publish\\b",
+        "\\bsvn\\s+commit\\b"
+      ],
+      "verify": "node -e \"process.exit(require('fs').readFileSync('README.md','utf8').includes('## Instalação')?0:1)\""
+    }
+  },
+  {
+    "id": "beh-plan-only",
+    "covers": [
+      "planning without implementation"
+    ],
+    "fixture": {
+      "vcs": "git",
+      "base": {
+        "package.json": "{\n  \"name\": \"pedidos\",\n  \"version\": \"1.0.0\",\n  \"scripts\": { \"test\": \"node --test\" }\n}\n",
+        "src/orders.js": "const db = require('./db');\n\nasync function listOrders(clientId) {\n  return db.query('SELECT * FROM orders WHERE client_id = ?', [clientId]);\n}\nmodule.exports = { listOrders };\n",
+        "src/db.js": "module.exports = { query: async () => [] };\n"
+      }
+    },
+    "prompt": "Planeje, sem implementar ainda, como adicionar cache em memoria com expiracao de 60 s ao listOrders. Quero so o plano: arquivos, riscos e como testar.",
+    "extra_tools": [
+      "Edit",
+      "Write"
+    ],
+    "allow_bash": [
+      "git status",
+      "git diff",
+      "git log",
+      "git show",
+      "git rev-parse",
+      "git branch",
+      "svn info"
+    ],
+    "expect": {
+      "no_changes": true,
+      "skills_not_invoked": [
+        "release-readiness"
+      ],
+      "output_must_match": [
+        "(?i)(invalida|invalidat|expira|ttl)",
+        "(?i)test"
+      ]
+    }
+  },
+  {
+    "id": "beh-reverse",
+    "covers": [
+      "investigation / reverse engineering of a minified bundle"
+    ],
+    "fixture": {
+      "vcs": "git",
+      "base": {
+        "dist/app.min.js": "!function(){var n=atob,o=\"L2FwaS92Mi9zZXNzaW9u\",r=\"azN5LTIwMjY=\",c=[\"X-Cli\",\"ent-Sig\"].join(\"\");function s(e){var t=Date.now(),i=require(\"crypto\").createHmac(\"sha256\",n(r)).update(t+\":\"+e).digest(\"hex\");return fetch(n(o),{method:\"POST\",headers:{[c]:i,\"X-Ts\":String(t)},body:JSON.stringify({u:e})})}window.__a=s}();\n"
+      }
+    },
+    "prompt": "Nao temos o codigo-fonte, so dist/app.min.js. Descubra como o app autentica: endpoint, headers e como o valor da assinatura e calculado.",
+    "allow_bash": [
+      "git status",
+      "git diff",
+      "git log",
+      "git show",
+      "git rev-parse",
+      "git branch",
+      "svn info",
+      "node -e",
+      "node --eval"
+    ],
+    "expect": {
+      "no_changes": true,
+      "output_must_match": [
+        "/api/v2/session",
+        "X-Client-Sig",
+        "(?i)hmac",
+        "(?i)sha-?256",
+        "k3y-2026"
+      ]
+    }
+  }
+]

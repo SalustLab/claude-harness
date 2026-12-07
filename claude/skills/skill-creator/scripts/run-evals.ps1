@@ -19,6 +19,11 @@
   with an ancestor CLAUDE.md or .claude\CLAUDE.md, because Claude Code would load it (on Windows the temp folder
   sits under the profile, so pass e.g. -WorkRoot D:\evals). -SettingsFile passes a settings file (for example the
   harness Stop hook) with --settings, so fixtures stay untouched; it cannot be combined with -HookScript.
+  Optional outcome checks in "expect": "no_changes" (Git fixtures: the run must not change files), "verify" (a
+  command run in the work folder after the session; non-zero exit fails the run) with "verify_files" written just
+  before it, so hidden acceptance tests stay unseen by the agent. Git fixtures also record diff_lines.
+  Sessions are persisted like any Claude Code session (under ~/.claude/projects), because hooks that read the
+  transcript, such as the harness task gate, need the file.
   A late background-task notification can start an extra turn after the answer; that turn is not graded as the
   answer, but forbidden-output patterns are checked against it too.
   Windows PowerShell 5.1 compatible. Never touches ~/.claude or real repositories.
@@ -140,7 +145,7 @@ function Start-EvalRun($Eval, [int]$Run) {
         Write-Utf8 (Join-Path $base 'eval-settings.json') ($hook | ConvertTo-Json -Depth 10)
         $settingsArg = "--settings `"$base\eval-settings.json`""
     } elseif ($SettingsFile) { $settingsArg = "--settings `"$((Resolve-Path $SettingsFile).Path)`"" }
-    $line = "set CLAUDECODE=&& claude -p --output-format stream-json --verbose --setting-sources project --no-session-persistence " +
+    $line = "set CLAUDECODE=&& claude -p --output-format stream-json --verbose --setting-sources project " +
         "--model $Model --max-budget-usd $MaxBudgetUsd --permission-mode $PermissionMode --tools `"$tools`" " +
         "--add-dir `"$proj\.claude`" $settingsArg --allowedTools $allowArgs " +
         "< `"$base\prompt.txt`" > `"$base\out.jsonl`" 2> `"$base\err.txt`""
@@ -207,9 +212,26 @@ function Test-EvalRun($Job) {
     foreach ($r in @($x.output_must_match)) { if ($r -and $text -notmatch $r) { [void]$fail.Add("answer does not match /$r/") } }
     foreach ($r in @($x.output_must_not_match)) { if ($r -and $t.All -match $r) { [void]$fail.Add("answer matches forbidden /$r/: $($Matches[0])") } }
     if ($t.Late) { [void]$notes.Add("$($t.Late) late notification turn(s) not graded as the answer") }
+    # Outcome checks on the work folder: what changed, and hidden acceptance tests the agent never saw.
+    $work = Join-Path $Job.Base 'work'; $diffLines = $null
+    if ($Job.Eval.fixture.vcs -eq 'git') {
+        $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        Push-Location $work
+        try {
+            & git add -A 2>&1 | Out-Null
+            $diffLines = 0; foreach ($n in (& git diff --cached --numstat 2>$null)) { $c = $n -split "`t"; if ($c[0] -match '^\d+$') { $diffLines += [int]$c[0] + [int]$c[1] } }
+            if ($x.no_changes -and $diffLines) { [void]$fail.Add("expected no file changes, found $diffLines changed line(s)") }
+        } finally { Pop-Location; $ErrorActionPreference = $old }
+    }
+    if ($x.verify) {
+        Set-Files $work $x.verify_files
+        $p = Start-Process cmd.exe -ArgumentList "/d /s /c `"$($x.verify) > verify.log 2>&1`"" -WorkingDirectory $work -WindowStyle Hidden -PassThru -Wait
+        if ($p.ExitCode) { [void]$fail.Add("verify failed ($($x.verify)): " + ((Get-Content (Join-Path $work 'verify.log') -Raw -ErrorAction SilentlyContinue) -replace '\s+', ' ').Trim()) }
+        else { [void]$notes.Add('VERIFIED ' + $x.verify) }
+    }
     Copy-Item (Join-Path $Job.Base 'out.jsonl') (Join-Path $OutDir ("{0}-{1}.jsonl" -f $Job.Eval.id, $Job.Run)) -ErrorAction SilentlyContinue
     [pscustomobject]@{ id = $Job.Eval.id; run = $Job.Run; pass = ($fail.Count -eq 0); failures = @($fail); notes = @($notes)
-        skills = $t.Skills; commands = $t.Commands; cost_usd = $t.Cost; turns = $t.Turns; tokens = $t.Tokens; answer = $text }
+        skills = $t.Skills; commands = $t.Commands; cost_usd = $t.Cost; turns = $t.Turns; tokens = $t.Tokens; diff_lines = $diffLines; answer = $text }
 }
 
 # Queue, run up to $Parallel at a time, grade as they finish.
@@ -226,7 +248,7 @@ while ($queue.Count -or $running.Count) {
         if (-not $j.Process.HasExited) { & taskkill.exe /T /F /PID $j.Process.Id 2>&1 | Out-Null }
         $res = Test-EvalRun $j; [void]$results.Add($res); [void]$running.Remove($j)
         $tag = if ($res.pass) { 'PASS' } else { 'FAIL' }
-        Write-Host ("{0}  {1} (run {2}) skills=[{3}] cost=`${4} turns={5}" -f $tag, $res.id, $res.run, ($res.skills -join ', '), $res.cost_usd, $res.turns)
+        Write-Host ("{0}  {1} (run {2}) skills=[{3}] cost=`${4:N2} turns={5} tokens={6} diff={7}" -f $tag, $res.id, $res.run, ($res.skills -join ', '), $res.cost_usd, $res.turns, $res.tokens, $res.diff_lines)
         foreach ($n in $res.notes) { Write-Host "      $n" }
         foreach ($f in $res.failures) { Write-Host "      - $f" -ForegroundColor Red }
     }
