@@ -244,7 +244,7 @@ If no vulnerabilities are found, state: "No high-confidence vulnerabilities iden
 ## Handoffs
 
 - Returns its report to the caller (user, `diff-review` or `release-readiness`). It does not invoke other skills and never decides release readiness.
-- Fixing findings is a new task (normally `tdd` with a regression test).
+- Fixing findings is a new task (normally a fix with a regression test that fails before it).
 
 ## Reference Files
 

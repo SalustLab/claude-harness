@@ -84,6 +84,6 @@ material assumptions and return to normal execution. An imperative verb alone
 is not an opt-out. Existing authorization still controls actual side effects.
 
 After approval, implement the settled design with the fitting execution skills
-(usually `tdd`); never reopen brainstorming for the same settled design. The
+(tests first for behavior); never reopen brainstorming for the same settled design. The
 upstream `superpowers:writing-plans` dependency is replaced by the host's own
 planning workflow.

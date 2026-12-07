@@ -9,8 +9,10 @@ deploy, contact third parties or change production systems.
 - Inspect relevant code, tests and nearby instructions before asking questions.
   Read `GLOSSARY.md` / `GLOSSARY-MAP.md` or existing context docs when present;
   preserve the project's document names and purposes.
-- Use the installed skills when their description fits the task: tdd for behavior
-  changes, diagnose for unclear bugs, security-audit for sensitive surfaces. Any request
+- Use the installed skills when their description fits the task: diagnose for
+  unclear bugs, security-audit for sensitive surfaces. Behavior changes and bug fixes
+  come with tests that fail without the change (`/tdd` gives the full RED/GREEN
+  workflow when the user asks for it). Any request
   to review a change, diff, PR or revision goes through diff-review, even a quick one. Close implementations that add or change behavior with release-readiness
   at the Task level; the harness Stop hook reminds you once when a turn edited files without
   it. Small mechanical edits need no ceremony.

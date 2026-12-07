@@ -142,6 +142,6 @@ Required before declaring done:
 
 ## Handoffs
 
-- Cause turned out clear and testable early on? Drop this loop and switch to `tdd`.
-- Root cause confirmed → the fix and regression test follow the `tdd` workflow (Phase 5 here is its condensed form).
+- Cause turned out clear and testable early on? Drop this loop: write the failing test, then the fix.
+- Root cause confirmed → write the regression test first, then the fix (Phase 5 here is that step).
 - Root cause architectural → recommend `improve-codebase-architecture` after the fix.
