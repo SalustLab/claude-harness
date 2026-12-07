@@ -22,7 +22,7 @@ on 2026-11-11.
 | `using-git-worktrees` | [Jesse Vincent / obra: Superpowers @ 22f0b46](https://github.com/obra/superpowers/tree/22f0b463e7a5/skills/using-git-worktrees) | MIT |
 | `handoff` | [Matt Pocock: handoff @ adadb05](https://github.com/mattpocock/skills/tree/adadb05629fd/skills/productivity/handoff) | MIT |
 
-Optional, not vendored: the router's Ponytail gate refers to the
+Optional, not vendored: the harness recommends the
 [`ponytail`](https://github.com/DietrichGebert/ponytail) plugin (MIT, Dietrich
 Gebert); it is installed separately by the user's choice.
 
@@ -31,7 +31,7 @@ Adaptations include local names that keep built-in commands available
 tool grants and automatic installs, pinned offline fallbacks, local workflow
 handoffs, generic environment/tool fallbacks,
 scoped authorization, evidence guidance, glossary compatibility and opt-in style.
-The router, `release-readiness`, agent-readiness checklist, installer, eval and
+The Stop hook, `release-readiness`, agent-readiness checklist, installer, eval and
 validation scripts in `skill-creator`, tests and bootstrap documents
 include original harness contributions under the root MIT license.
 

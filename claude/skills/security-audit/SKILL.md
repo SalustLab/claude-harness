@@ -19,7 +19,7 @@ Identify exploitable security vulnerabilities in code. Report only **HIGH CONFID
 ## When to Run
 
 - On explicit request ("auditoria de segurança", "security review", "OWASP").
-- When the router, `diff-review` or `release-readiness` sees a **sensitive surface** in the change: authentication, sessions, permissions/roles, multi-tenant filtering, input reaching SQL/shell/HTML/file paths/URLs/redirects, uploads/downloads, deserialization or parsing of external data, secrets/tokens/credentials/config, crypto, logging of personal data, new dependencies or CI/build changes, external integrations (APIs, webhooks, queues).
+- When the agent, `diff-review` or `release-readiness` sees a **sensitive surface** in the change: authentication, sessions, permissions/roles, multi-tenant filtering, input reaching SQL/shell/HTML/file paths/URLs/redirects, uploads/downloads, deserialization or parsing of external data, secrets/tokens/credentials/config, crypto, logging of personal data, new dependencies or CI/build changes, external integrations (APIs, webhooks, queues).
 - Depth follows risk, not file count: a one-line change to a login query deserves an audit; a 30-file CSS refactor does not.
 - Reuse: if an audit of the same scope exists and nothing in that scope changed since, cite it instead of re-running.
 
@@ -243,8 +243,8 @@ If no vulnerabilities are found, state: "No high-confidence vulnerabilities iden
 
 ## Handoffs
 
-- Returns its report to the caller (user, router, `diff-review` or `release-readiness`). It does not invoke other skills and never decides release readiness.
-- Fixing findings is a new task routed by `coding-skill-router` (normally `tdd` with a regression test).
+- Returns its report to the caller (user, `diff-review` or `release-readiness`). It does not invoke other skills and never decides release readiness.
+- Fixing findings is a new task (normally `tdd` with a regression test).
 
 ## Reference Files
 

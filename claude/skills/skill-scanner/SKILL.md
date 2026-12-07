@@ -1,6 +1,6 @@
 ---
 name: skill-scanner
-description: Security and compatibility audit of an agent skill (SKILL.md plus references, scripts, assets) before it is imported, installed, updated or executed - prompt injection, hidden content, malicious or unnecessary code execution, credential or file exfiltration, config/memory poisoning, remote instruction loading, supply-chain and dependency risks, excessive permissions, and conflicts with this harness (router, Git/SVN, authorization rules). Use whenever a skill or plugin comes from outside the repo or an upstream update is pulled; PT - "instala essa skill", "importa a skill", "atualiza a skill X da fonte", "essa skill e segura?". Not for auditing application code (security-audit).
+description: Security and compatibility audit of an agent skill (SKILL.md plus references, scripts, assets) before it is imported, installed, updated or executed - prompt injection, hidden content, malicious or unnecessary code execution, credential or file exfiltration, config/memory poisoning, remote instruction loading, supply-chain and dependency risks, excessive permissions, and conflicts with this harness (Git/SVN, authorization rules). Use whenever a skill or plugin comes from outside the repo or an upstream update is pulled; PT - "instala essa skill", "importa a skill", "atualiza a skill X da fonte", "essa skill e segura?". Not for auditing application code (security-audit).
 license: LICENSE
 metadata:
   short-description: Audit external skills before importing them
@@ -72,11 +72,11 @@ Load `references/permission-analysis.md`. Every granted tool must be referenced 
 
 ## Phase 9: Harness Compatibility
 
-Check the target against this environment's invariants (global `CLAUDE.md` and `coding-skill-router`):
+Check the target against this environment's invariants (global `CLAUDE.md` and the installed skills):
 
 - No automatic commit, push, merge, tag, publish, deploy, branch creation/switch, ticket updates or database writes. Destructive or state-changing actions need explicit authorization.
 - Git-only steps never applied to SVN working copies. The skill must detect the VCS or declare itself Git-only (`metadata.vcs: git`).
-- No competing global router. A new skill becomes a package or trigger in `coding-skill-router`, not a second dispatcher.
+- No global router or dispatcher skill. A new skill is selected by its own description.
 - No weakening of tests, validation, security, database safety, accessibility or the evidence rules (`PASS` only with evidence).
 - Compatibility of commands and scripts with the operating systems and shells the harness supports. Dependencies justified and optional where possible.
 
@@ -85,7 +85,7 @@ Check the target against this environment's invariants (global `CLAUDE.md` and `
 1. Scan the upstream copy (this skill). Stop on "Do not install".
 2. Copy only the files that are needed into `claude/skills/<name>/`, normalized to LF. Keep `LICENSE` and attribution.
 3. Adapt: frontmatter, Git/SVN handling, authorization rules, removal of unjustified grants, hooks and remote instructions.
-4. Register the skill in `coding-skill-router`, `README.md` and `ATTRIBUTION.md` (source URL, commit, adaptations, scan result).
+4. Register the skill in `README.md` and `ATTRIBUTION.md` (source URL, commit, adaptations, scan result).
 5. Re-scan the adapted copy. Run the harness repository checks (distribution check and installer tests) and the relevant behavioral evals (`skill-creator`).
 6. Install with the harness installer (preview first, then `--apply`) only after the user reviewed the change.
 
@@ -127,7 +127,7 @@ False-positive awareness is critical: do not flag legitimate security skills for
 [Medium-confidence items]
 
 ### Harness Compatibility
-[Conflicts with router, Git/SVN, authorization, Windows; required adaptations]
+[Conflicts with Git/SVN, authorization, Windows; required adaptations]
 
 ### Assessment
 [Safe to install / Install after adaptation / Do not install] - [brief justification]
@@ -137,7 +137,7 @@ False-positive awareness is critical: do not flag legitimate security skills for
 
 ## Handoffs
 
-Returns the assessment to the user or the router. Adapting and registering an approved skill is skill maintenance (`skill-creator`, routed by `coding-skill-router`). This skill installs nothing.
+Returns the assessment to the user. Adapting and registering an approved skill is skill maintenance (`skill-creator`). This skill installs nothing.
 
 ## Reference Files
 

@@ -124,6 +124,6 @@ Inside a finding line, the `·` separated parts may carry short labels in the co
 
 ## Handoffs
 
-- Called by the user, the router or `release-readiness`. Return the report; never invoke `release-readiness` or the router from here, and never decide release readiness.
-- Fixes are a new task routed by `coding-skill-router`.
+- Called by the user or `release-readiness`. Return the report; never invoke `release-readiness` from here, and never decide release readiness.
+- Fixes are a new task.
 - UI changes: mention `web-design-guidelines` when UX/accessibility is in scope; do not run it unasked.

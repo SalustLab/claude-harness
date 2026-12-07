@@ -1,6 +1,6 @@
 ---
 name: skill-creator
-description: Create, improve, review and evaluate this harness's skills - local conventions for frontmatter and descriptions, trigger quality, overlap detection, router registration, static validation, behavioral evals that show whether a skill was activated, ignored or used together with another, baseline comparison and blind A/B grading. Use when creating a new skill, changing or tuning an existing SKILL.md, checking why a skill does or does not trigger, or writing skill eval scenarios; PT - "cria uma skill", "melhora essa skill", "a skill nao esta sendo acionada", "testa as skills", "revisa a description". Imported external skills are scanned with skill-scanner first. Does not route tasks - coding-skill-router stays the only router.
+description: Create, improve, review and evaluate this harness's skills - local conventions for frontmatter and descriptions, trigger quality, overlap detection, static validation, behavioral evals that show whether a skill was activated, ignored or used together with another, baseline comparison and blind A/B grading. Use when creating a new skill, changing or tuning an existing SKILL.md, checking why a skill does or does not trigger, or writing skill eval scenarios; PT - "cria uma skill", "melhora essa skill", "a skill nao esta sendo acionada", "testa as skills", "revisa a description". Imported external skills are scanned with skill-scanner first.
 license: LICENSE
 metadata:
   short-description: Create, validate and evaluate harness skills
@@ -20,20 +20,20 @@ A skill in this harness:
 - `name` = directory name, kebab-case, at most 64 characters. Avoid built-in names: a personal skill named `code-review`, `security-review`, `review`, `init`, ... replaces the built-in command.
 - `description` (at most 1024 characters, no angle brackets) says **what** it does, **when** to use it (including phrases users actually type, in their languages), and **when not** (anti-triggers naming the neighbouring skill). The listing truncates description + `when_to_use` at 1536 characters.
 - Body under 500 lines. Details go in `references/` files, one level deep, each referenced from SKILL.md with when to read it.
-- `metadata.invokes: [a, b]` lists the skills it may invoke. The graph must stay acyclic, and `coding-skill-router` and `release-readiness` are never targets. `metadata.vcs: git` marks Git-only skills.
+- `metadata.invokes: [a, b]` lists the skills it may invoke. The graph must stay acyclic, and `release-readiness` is never a target. `metadata.vcs: git` marks Git-only skills.
 - No `allowed-tools` (it pre-approves tools; it does not restrict them) and no frontmatter `hooks` without a stated reason and the user's agreement. No load-time shell expansion (an exclamation mark directly followed by a backtick-quoted command). Use `disable-model-invocation: true` for manual-only workflows.
 - Scripts: Python standard library, PowerShell, Node or Bash, with dependencies documented as optional and a manual fallback. Never write into a project's `.claude/` folder or global config from a script.
 - Respect the global invariants: Git/SVN detection, no automatic commit/push/deploy/ticket updates, evidence-based statuses.
 - External origin: keep the `LICENSE`, record source URL, commit and adaptations in `ATTRIBUTION.md`, and run `skill-scanner` before importing.
 
-**Descriptions and the router.** The upstream advice is to make descriptions "pushy" because models tend to under-trigger skills. Here, a strong description must also coexist with `coding-skill-router`. Be explicit about triggers, and equally explicit about anti-triggers and the neighbouring skill, so two skills do not compete for the same request.
+**Descriptions select the skill.** There is no router: the model picks a skill from its description alone. The upstream advice is to make descriptions "pushy" because models tend to under-trigger skills. Be explicit about triggers, and equally explicit about anti-triggers and the neighbouring skill, so two skills do not compete for the same request.
 
 ## Creating a Skill
 
 1. **Capture intent**: what it enables, when it should trigger (example phrases), expected output, how success is verified. Extract answers from the conversation first; ask only about material gaps.
-2. **Check overlap** before writing: list existing skills (`scripts/validate-skills.ps1 -List`), read the router packages, and decide whether to extend an existing skill or add a new one. A new skill that duplicates a package or a step of another skill needs a stated reason.
+2. **Check overlap** before writing: list existing skills (`scripts/validate-skills.ps1 -List`), read the neighbouring descriptions, and decide whether to extend an existing skill or add a new one. A new skill that duplicates a package or a step of another skill needs a stated reason.
 3. **Draft SKILL.md** following the conventions. Explain the *why* behind rules instead of piling up MUSTs; keep it lean and cut instructions that do not change behavior.
-4. **Register** it in `coding-skill-router` (package row, intent, trigger example), `README.md` and, for external sources, `ATTRIBUTION.md`. This is skill registration, not a second routing mechanism.
+4. **Register** it in `README.md` and, for external sources, `ATTRIBUTION.md`. Add an eval to `tests/skill-evals.json` that shows it triggers and that its neighbour does not.
 5. **Validate statically**, then **evaluate behaviorally** (below).
 6. Install with the harness installer (preview first, then `--apply`) after the user has reviewed the change.
 
@@ -50,7 +50,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <skill-creator>\scripts\vali
 powershell -NoProfile -ExecutionPolicy Bypass -File <skill-creator>\scripts\validate-skills.ps1 -Root <skills-folder> -List
 ```
 
-It checks frontmatter (name/dir match, kebab-case, description length and characters, known fields), BOM/CRLF, hidden Unicode, load-time shell expansion, broken local file references, body length, `allowed-tools`/`hooks` grants, built-in name collisions, and the `metadata.invokes` graph (existing targets, no cycles, router and `release-readiness` never targets). Exit code 1 on errors. A well-formed SKILL.md proves nothing about behavior.
+It checks frontmatter (name/dir match, kebab-case, description length and characters, known fields), BOM/CRLF, hidden Unicode, load-time shell expansion, broken local file references, body length, `allowed-tools`/`hooks` grants, built-in name collisions, and the `metadata.invokes` graph (existing targets, no cycles, `release-readiness` never a target). Exit code 1 on errors. A well-formed SKILL.md proves nothing about behavior.
 
 ## Behavioral Evals
 

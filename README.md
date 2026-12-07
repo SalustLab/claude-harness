@@ -1,6 +1,6 @@
 # claude-harness
 
-My portable development harness for Claude Code: seventeen reusable skills, a small
+My portable development harness for Claude Code: sixteen reusable skills, a small
 instruction file and an agent-friendly installer. Clone it, ask your agent to
 review and apply it to a project or user profile, and keep your existing setup.
 
@@ -60,7 +60,6 @@ for collisions, upgrades, backup recovery, removal and optional tools.
 
 | Skill | Purpose | Original source |
 |---|---|---|
-| `coding-skill-router` | Select workflows by scope and intent; skip ceremony for mechanical changes. Once invoked, a skill-scoped `Stop` prompt hook (no shell) asks for the closing Task gate when an implementation ends without it. | Original |
 | `zoom-out` | Map unfamiliar code, callers and data flow before editing. | [Matt Pocock](https://github.com/mattpocock/skills/blob/ab45d5e6e1733b7ae27a0795f2a86418c2d451a0/zoom-out/SKILL.md) |
 | `tdd` | Test observable behavior in small RED/GREEN slices. | [Matt Pocock](https://github.com/mattpocock/skills/tree/main/skills/engineering/tdd) |
 | `diagnose` | Reproduce, minimise and investigate an unclear bug. | [Matt Pocock: diagnosing-bugs](https://github.com/mattpocock/skills/tree/main/skills/engineering/diagnosing-bugs) |
@@ -89,8 +88,7 @@ not enforcement of permissions or a guarantee of correct agent behavior.
 [Ponytail](https://github.com/DietrichGebert/ponytail) (MIT) is part of the
 harness but installed as a Claude Code plugin, not copied here. It keeps the
 simplest-complete-change discipline always on and adds `/ponytail-review`,
-`/ponytail-audit` and `/ponytail-debt`; the router's Ponytail gate uses it when
-present. The file installer never touches plugins. Ask your agent, after you
+`/ponytail-audit` and `/ponytail-debt`. The file installer never touches plugins. Ask your agent, after you
 confirm:
 
 > Read docs/INSTALL.md, section "Ponytail plugin", and install Ponytail for me.
@@ -127,7 +125,7 @@ Keep keys in your own configuration, never in this repository. Review each
 server's documentation and license before installing, and run reverse
 engineering only on artifacts you own or are authorized to analyze.
 
-When a server is unavailable, the router falls back to official documentation,
+When a server is unavailable, fall back to official documentation,
 installed packages and local sources, and reports the lookup as not performed.
 
 ## What gets installed
@@ -136,12 +134,18 @@ installed packages and local sources, and reports the lookup as not performed.
 <project>/.claude/          # or the user config directory
   CLAUDE.md                # managed block; existing text stays outside it
   skills/<name>/           # skill instructions, references, helpers and licenses
+  hooks/task-gate.py       # Stop hook for the closing Task gate (Python, no model call)
+  settings.json            # user scope: the Stop hook entry is merged in, other keys kept
+  settings.local.json      # project scope: same entry, kept out of shared project settings
   .harness-backups/         # only when existing files change; ignored by Git
 ```
 
-Existing settings, MCPs, hooks, plugins, model choices, credentials and unrelated
-skills are left alone. The only hook shipped is the router's skill-scoped `Stop`
-prompt above; it lives in the skill's frontmatter, not in your settings. There is no command that snapshots your profile back into
+Existing MCPs, plugins, model choices, credentials and unrelated skills are left
+alone. The only settings change is one `Stop` hook entry that runs
+`hooks/task-gate.py`: when a turn edited files (Edit/Write or a shell write) and
+release-readiness has not run since, it asks once for the closing Task gate.
+It reads the session transcript, calls no model and never blocks twice in a row.
+Earlier `skills/coding-skill-router` files are removed with a backup. There is no command that snapshots your profile back into
 this public repository. Optional visual brainstorming uses bundled Node/Bash
 helpers only after user acceptance; the core harness works without them.
 

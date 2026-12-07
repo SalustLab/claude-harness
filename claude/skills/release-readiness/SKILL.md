@@ -18,7 +18,7 @@ Answer one question with evidence: **does this delivery meet what was asked, and
 | **Task Readiness** | Was the requested task actually completed? Personal features, tickets, bug fixes, refactors, behavior changes, multi-file work | The user's request and the decisions recorded since then are enough; a ticket's formal criteria when one exists |
 | **Release Readiness** | Is this set of changes ready to deliver, merge, send to homologation, distribute or publish? | Task Readiness of the delivery scope plus the release requirements (Step 7) |
 
-Pick the level from the question: "is it done / what is missing / close the task" is Task; "deliver, release, publish, merge, homologation, close the version" is Release. The router's closing gate is Task. A Task Readiness `GO` never implies a Release Readiness `GO`: the task can be done while the release still waits for homologation, hardware validation or an external approval.
+Pick the level from the question: "is it done / what is missing / close the task" is Task; "deliver, release, publish, merge, homologation, close the version" is Release. The closing gate after an implementation is Task. A Task Readiness `GO` never implies a Release Readiness `GO`: the task can be done while the release still waits for homologation, hardware validation or an external approval.
 
 Depth follows the scope: a medium change gets a short checklist (requirements, tests, docs, pending items); a large, corporate or high-risk one gets the full matrix.
 
@@ -27,7 +27,7 @@ Depth follows the scope: a medium change gets a short checklist (requirements, t
 | Mode | When | Output |
 | --- | --- | --- |
 | **Readiness Check** | On demand, for a branch, SVN revision, diff, ticket or work in progress | Audit + checklist; changes nothing |
-| **Pre-Release Gate** | Before a delivery or release, or at the close of an implementation (router or explicit request) | Collects validation evidence, lists blockers; never publishes or deploys |
+| **Pre-Release Gate** | Before a delivery or release, or at the close of an implementation (closing gate or explicit request) | Collects validation evidence, lists blockers; never publishes or deploys |
 
 Levels and modes combine: Task + Readiness Check (audit a partial feature), Task + Pre-Release Gate (the closing gate of an implementation), Release + Pre-Release Gate (ready to publish?), Release + Readiness Check (audit a release without publishing it). Both modes work on partial implementations: report what is done and what is missing, without assuming the work is finished.
 
@@ -213,7 +213,7 @@ Task readiness: <decision> · Release readiness: <decision | not assessed> · Pu
 Decision: <GO | NO-GO | CONDITIONAL>
 ```
 
-A medium Task Readiness (including the router's closing gate) can use the short form. It closes the final answer, after any summary of the work:
+A medium Task Readiness (including the closing gate) can use the short form. It closes the final answer, after any summary of the work:
 
 ```text
 TASK READINESS — Pre-Release Gate
@@ -234,7 +234,7 @@ Write a Markdown report file only when the user asks, or when a long corporate m
 
 ## Handoffs and Loop Prevention
 
-- Invoked by the user or by `coding-skill-router` at the end of a relevant implementation. It may invoke `diff-review`, `security-audit` and `web-design-guidelines` once per scope as evidence steps. Those skills never call back, and this skill never calls the router.
-- This skill never edits files. After an on-demand check, stop; fixing gaps is a new task routed by the router.
+- Invoked by the user, or by the agent at the end of an implementation that adds or changes behavior (the harness Stop hook reminds it once). It may invoke `diff-review`, `security-audit` and `web-design-guidelines` once per scope as evidence steps. Those skills never call back.
+- This skill never edits files. After an on-demand check, stop; fixing gaps is a new task.
 - As the closing gate of an implementation, hand the gaps back to that already-authorized implementation: it fixes what is inside its scope, then asks for one re-check of only what the fixes invalidated. Gaps outside the scope, or still failing after that re-check, are reported, not looped on. The task is not declared complete before the gate's decision.
 - Re-checks never repeat validations that are still valid for the same scope (Step 4 reuse rule).

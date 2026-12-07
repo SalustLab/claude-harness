@@ -97,4 +97,4 @@ Cleanup is never automatic. With the user's authorization:
 
 ## Handoffs
 
-Called by the user or the router for explicit isolation requests. It invokes no other skill. The implementation work inside the worktree is routed normally by `coding-skill-router`.
+Called by the user for explicit isolation requests. It invokes no other skill. The implementation work inside the worktree proceeds normally.

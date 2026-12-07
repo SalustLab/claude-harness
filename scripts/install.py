@@ -2,6 +2,7 @@
 """Preview, install or check the harness. Python 3.10+, standard library only."""
 import argparse
 from datetime import datetime, timezone
+import json
 import os
 from pathlib import Path
 import sys
@@ -11,6 +12,8 @@ import uuid
 SOURCE = Path(__file__).resolve().parents[1] / "claude"
 START = b"<!-- claude-harness:start -->"
 END = b"<!-- claude-harness:end -->"
+HOOK = "hooks/task-gate.py"
+RETIRED = ("skills/coding-skill-router",)  # earlier harness files, removed (with backup) on install
 
 
 def reject_links(path):
@@ -35,7 +38,26 @@ def instruction_content(existing, content):
     return existing + separator + block + b"\n"
 
 
-def plan_install(destination):
+def settings_content(existing, destination):
+    """Add or refresh the harness Stop hook; every other setting keeps its value."""
+    settings = json.loads(existing.decode("utf-8-sig")) if existing else {}
+    if not isinstance(settings, dict):
+        raise ValueError("settings file is not a JSON object")
+    hook = {"type": "command", "timeout": 10,
+            "command": f'"{Path(sys.executable).as_posix()}" "{(destination / HOOK).as_posix()}"'}
+    stop = settings.setdefault("hooks", {}).setdefault("Stop", [])
+    ours = [e for g in stop for e in g.get("hooks", []) if Path(HOOK).name in str(e.get("command", ""))]
+    if ours:
+        ours[0].clear()
+        ours[0].update(hook)
+    else:
+        stop.append({"hooks": [hook]})
+    if existing and json.loads(existing.decode("utf-8-sig")) == settings:
+        return existing  # already installed: keep the user's bytes and formatting
+    return (json.dumps(settings, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def plan_install(destination, settings_name="settings.json"):
     # Resolve OS/user aliases above the chosen config root (e.g. macOS /var),
     # but never resolve the config directory itself or its managed children.
     destination = destination.parent.resolve() / destination.name
@@ -68,6 +90,16 @@ def plan_install(destination):
         else:
             action = "CONFLICT"
         plan.append((relative, target, before, after, action))
+    for folder in RETIRED:
+        for target in sorted(p for p in (destination / folder).rglob("*") if p.is_file()):
+            reject_links(target)
+            plan.append((target.relative_to(destination), target, target.read_bytes(), None, "REMOVE"))
+    target = destination / settings_name
+    reject_links(target)
+    before = target.read_bytes() if target.exists() else None
+    after = settings_content(before, destination)
+    action = "SAME" if before == after else "ADD" if before is None else "MERGE"
+    plan.append((Path(settings_name), target, before, after, action))
     return plan
 
 
@@ -109,13 +141,17 @@ def apply_plan(destination, plan):
             current = target.read_bytes() if target.exists() else None
             if current != before:
                 raise ValueError(f"Destination changed during installation: {target}")
-            atomic_write(target, after)
+            if after is None:
+                target.unlink()
+            else:
+                atomic_write(target, after)
             written.append((target, before, after))
     except (OSError, ValueError):
         # Roll back only files still containing exactly what this run wrote.
         for target, before, after in reversed(written):
             reject_links(target)
-            if target.read_bytes() == after:
+            current = target.read_bytes() if target.exists() else None
+            if current == after:
                 if before is None:
                     target.unlink()
                 else:
@@ -142,12 +178,14 @@ def main(argv=None):
         if not project.is_dir():
             parser.error("--project must be an existing directory")
         destination = project / ".claude"
+        settings_name = "settings.local.json"  # absolute local paths stay out of the shared project settings
     else:
+        settings_name = "settings.json"
         destination = (args.config_dir or Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")).expanduser().absolute()
     try:
         if destination.resolve().is_relative_to(SOURCE.parent) or SOURCE.parent.is_relative_to(destination.resolve()):
             raise ValueError("Target must be separate from the harness checkout")
-        plan = plan_install(destination)
+        plan = plan_install(destination, settings_name)
         print(f"Target: {destination}")
         for relative, _, _, _, action in plan:
             if action != "SAME":

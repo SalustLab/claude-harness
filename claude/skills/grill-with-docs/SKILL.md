@@ -102,7 +102,7 @@ If any of the three is missing, skip the ADR.
 ## Handoffs
 
 - No docs exist? Still use this skill — create `GLOSSARY.md`/ADRs lazily only when a decision is worth recording; otherwise just interview.
-- Once decisions are resolved and docs updated, return to `coding-skill-router` for execution skills.
+- Once decisions are resolved and docs updated, continue with the fitting execution skills.
 
 ## Requirements before questions
 

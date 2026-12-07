@@ -9,13 +9,11 @@ deploy, contact third parties or change production systems.
 - Inspect relevant code, tests and nearby instructions before asking questions.
   Read `GLOSSARY.md` / `GLOSSARY-MAP.md` or existing context docs when present;
   preserve the project's document names and purposes.
-- For non-trivial code, context-documentation or skill work, open
-  `coding-skill-router` and select the applicable workflows. Use the host's skill
-  tool; read the installed `SKILL.md` directly only when no skill tool exists,
-  because a direct read skips the skill's hooks.
-  Small mechanical edits need no ceremony; new or changed behavior (a new
-  function, rule or route) is not a mechanical edit, even in one file. Classify
-  scope and intent, not labels.
+- Use the installed skills when their description fits the task (tests for behavior
+  changes, diagnose for unclear bugs, security-audit for sensitive surfaces, diff-review
+  for reviews). Close implementations that add or change behavior with release-readiness
+  at the Task level; the harness Stop hook reminds you once when a turn edited files without
+  it. Small mechanical edits need no ceremony.
 - Reuse requirements, decisions and scoped authorization already supplied. Ask
   only about material choices the available evidence cannot resolve. State
   implementation assumptions without presenting them as the user's decisions.
@@ -56,11 +54,10 @@ updates during substantial work. `caveman` is optional communication style,
 activated only when requested; use normal prose for persisted text and questions.
 
 The `ponytail` plugin is a recommended part of the harness: when installed, its
-simplicity ladder applies to all code work and the router's Ponytail gate adds
-objective bloat triggers. It never replaces an execution workflow.
+simplicity ladder applies to all code work. It never replaces an execution workflow.
 
 No plugin, MCP, browser automation, subscription tier or model is required by
 this harness. Use tools actually available in the host; report unavailable
 capabilities honestly and use suitable local or official-documentation fallbacks.
-When Context7 is available, use it for external library and framework semantics
-as the router describes; local code still decides how this project uses them.
+When Context7 is available, use it before relying on external library or framework
+semantics; local code still decides how this project uses them.

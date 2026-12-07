@@ -145,4 +145,3 @@ Required before declaring done:
 - Cause turned out clear and testable early on? Drop this loop and switch to `tdd`.
 - Root cause confirmed → the fix and regression test follow the `tdd` workflow (Phase 5 here is its condensed form).
 - Root cause architectural → recommend `improve-codebase-architecture` after the fix.
-- Done? Return to `coding-skill-router` for the final report format.

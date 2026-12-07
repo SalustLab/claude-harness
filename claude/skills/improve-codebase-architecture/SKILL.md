@@ -97,5 +97,5 @@ Side effects happen inline as decisions crystallize:
 
 ## Handoffs
 
-- Implementing a chosen candidate? Route via `coding-skill-router` (`architecture` package: `zoom-out` + this skill; `tdd` where behavior can be protected).
+- Implementing a chosen candidate? Use `zoom-out` with this skill, and `tdd` where behavior can be protected.
 - `diagnose` hands off here when a bug's root cause is architectural — after the fix, not before.
