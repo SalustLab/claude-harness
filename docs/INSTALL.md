@@ -92,6 +92,16 @@ are removed with a backup. No hook, MCP or `config.toml` change is made. Codex r
 the working directory, so instructions in a parent folder of a non-Git project load
 only when that folder holds a configured marker. Restart Codex and check `/skills`.
 
+## Gemini / Antigravity
+
+`python scripts/install.py --user --gemini` (then `--apply`, `--check`) installs the
+same fifteen skills in `~/.agents/skills` (shared natively with Codex, without
+duplicating skill folders) and writes `claude/CLAUDE.md` plus `gemini/GEMINI.md` as
+one managed block in `$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`);
+text outside the block stays. With `--gemini`, `--config-dir` overrides
+`$GEMINI_CONFIG_DIR`. No hook, plugin or `mcp_config.json` change is made. Start a
+new session to pick up the updated rules and skills.
+
 ## Ponytail plugin
 
 Ponytail ([DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail),

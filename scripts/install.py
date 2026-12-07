@@ -11,7 +11,8 @@ import uuid
 
 SOURCE = Path(__file__).resolve().parents[1] / "claude"
 CODEX = SOURCE.parent / "codex" / "AGENTS.md"
-CODEX_SKIP = {"skill-creator"}  # Claude-specific eval tooling; Codex ships its own skill-creator
+GEMINI = SOURCE.parent / "gemini" / "GEMINI.md"
+NON_CLAUDE_SKIP = {"skill-creator"}  # Claude-specific eval tooling; other runtimes ship their own or skip it
 START = b"<!-- claude-harness:start -->"
 END = b"<!-- claude-harness:end -->"
 HOOK = "hooks/task-gate.py"
@@ -63,9 +64,10 @@ def settings_content(existing, destination):
     return (json.dumps(settings, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
-def plan_install(destination, settings_name="settings.json", codex_home=None):
-    """Plan a Claude Code install, or with codex_home a Codex one: skills under destination
-    (~/.agents) and the instructions as a managed block in codex_home/AGENTS.md."""
+def plan_install(destination, settings_name="settings.json", rules_home=None,
+                 rules_name="AGENTS.md", adapter=CODEX, home_label="codex-home"):
+    """Plan a Claude Code install, or with rules_home a Codex/Gemini one: skills under destination
+    (~/.agents) and the instructions as a managed block in rules_home/<rules_name>."""
     # Resolve OS/user aliases above the chosen config root (e.g. macOS /var),
     # but never resolve the config directory itself or its managed children.
     destination = destination.parent.resolve() / destination.name
@@ -75,19 +77,19 @@ def plan_install(destination, settings_name="settings.json", codex_home=None):
         raise ValueError("Harness payload missing")
     plan = []
     instructions = Path("CLAUDE.md")
-    if codex_home:
-        codex_home = codex_home.parent.resolve() / codex_home.name
-        reject_links(codex_home)
+    if rules_home:
+        rules_home = rules_home.parent.resolve() / rules_home.name
+        reject_links(rules_home)
         sources = [p for p in sources if p.relative_to(SOURCE).parts[0] == "skills"
-                   and p.relative_to(SOURCE).parts[1] not in CODEX_SKIP] + [SOURCE / "CLAUDE.md"]
-        instructions = Path("AGENTS.md")
+                   and p.relative_to(SOURCE).parts[1] not in NON_CLAUDE_SKIP] + [SOURCE / "CLAUDE.md"]
+        instructions = Path(rules_name)
     for source in sources:
         if source.is_symlink():
             raise ValueError(f"Refusing linked source: {source}")
         relative = source.relative_to(SOURCE)
         if relative == Path("CLAUDE.md"):
             relative = instructions
-        target = (codex_home if codex_home and relative == instructions else destination) / relative
+        target = (rules_home if rules_home and relative == instructions else destination) / relative
         reject_links(target)
         for ancestor in target.parents:
             if ancestor.exists() and not ancestor.is_dir():
@@ -97,8 +99,8 @@ def plan_install(destination, settings_name="settings.json", codex_home=None):
         before = target.read_bytes() if target.exists() else None
         after = source.read_bytes()
         if relative == instructions:
-            if codex_home:
-                after = after.rstrip() + b"\n\n" + CODEX.read_bytes()
+            if rules_home:
+                after = after.rstrip() + b"\n\n" + adapter.read_bytes()
             after = instruction_content(before or b"", after)
         if before == after:
             action = "SAME"
@@ -109,14 +111,14 @@ def plan_install(destination, settings_name="settings.json", codex_home=None):
         else:
             action = "CONFLICT"
         plan.append((relative, target, before, after, action))
-    for root in (destination, codex_home):
+    for root in (destination, rules_home):
         for folder in RETIRED if root else ():
             for target in sorted(p for p in (root / folder).rglob("*") if p.is_file()):
                 reject_links(target)
-                label = target.relative_to(root) if root == destination else Path("codex-home") / target.relative_to(root)
+                label = target.relative_to(root) if root == destination else Path(home_label) / target.relative_to(root)
                 plan.append((label, target, target.read_bytes(), None, "REMOVE"))
-    if codex_home:
-        return plan  # Codex has no harness hook; the closing gate is an instruction there
+    if rules_home:
+        return plan  # Codex/Gemini have no harness hook; the closing gate is an instruction there
     target = destination / settings_name
     reject_links(target)
     before = target.read_bytes() if target.exists() else None
@@ -197,8 +199,11 @@ def main(argv=None):
     scope.add_argument("--project", type=Path, help="Target project; installs into its .claude directory")
     scope.add_argument("--user", action="store_true", help="Install for the current user")
     parser.add_argument("--config-dir", type=Path, help="Override user config directory (only with --user)")
-    parser.add_argument("--codex", action="store_true",
-                        help="Install for Codex instead (user scope): skills in ~/.agents/skills, rules in $CODEX_HOME/AGENTS.md")
+    runtime = parser.add_mutually_exclusive_group()
+    runtime.add_argument("--codex", action="store_true",
+                         help="Install for Codex instead (user scope): skills in ~/.agents/skills, rules in $CODEX_HOME/AGENTS.md")
+    runtime.add_argument("--gemini", action="store_true",
+                         help="Install for Gemini / Antigravity instead (user scope): skills in ~/.agents/skills, rules in $GEMINI_CONFIG_DIR/GEMINI.md")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true", help="Write the displayed plan")
     mode.add_argument("--check", action="store_true", help="Read-only verification; exit 1 if files differ")
@@ -206,9 +211,13 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.config_dir and not args.user:
         parser.error("--config-dir requires --user")
-    if args.codex and not args.user:
-        parser.error("--codex supports --user only")
-    codex_home = None
+    if (args.codex or args.gemini) and not args.user:
+        parser.error("--codex and --gemini support --user only")
+    rules_home = None
+    rules_name = "AGENTS.md"
+    adapter = CODEX
+    home_label = "codex-home"
+    product = "Claude Code"
     if args.project:
         project = args.project.expanduser().absolute()
         if not project.is_dir():
@@ -218,15 +227,24 @@ def main(argv=None):
     elif args.codex:
         settings_name = None
         destination = Path.home() / ".agents"
-        codex_home = (args.config_dir or Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")).expanduser().absolute()
+        rules_home = (args.config_dir or Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")).expanduser().absolute()
+        product = "Codex"
+    elif args.gemini:
+        settings_name = None
+        destination = Path.home() / ".agents"
+        rules_home = (args.config_dir or Path(os.environ.get("GEMINI_CONFIG_DIR") or Path.home() / ".gemini" / "config")).expanduser().absolute()
+        rules_name = "GEMINI.md"
+        adapter = GEMINI
+        home_label = "gemini-home"
+        product = "Gemini / Antigravity"
     else:
         settings_name = "settings.json"
         destination = (args.config_dir or Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")).expanduser().absolute()
     try:
-        for root in filter(None, (destination, codex_home)):
+        for root in filter(None, (destination, rules_home)):
             if root.resolve().is_relative_to(SOURCE.parent) or SOURCE.parent.is_relative_to(root.resolve()):
                 raise ValueError("Target must be separate from the harness checkout")
-        plan = plan_install(destination, settings_name, codex_home)
+        plan = plan_install(destination, settings_name, rules_home, rules_name, adapter, home_label)
         print(f"Target: {destination}")
         for relative, _, _, _, action in plan:
             if action != "SAME":
@@ -243,7 +261,7 @@ def main(argv=None):
             print("Preview only. Add --apply to write; no files were changed.")
             return 0
         count, _ = apply_plan(destination, plan)
-        print(f"Applied {count} file changes. Restart {'Codex' if codex_home else 'Claude Code'} to load installed skills.")
+        print(f"Applied {count} file changes. Restart {product} to load installed skills.")
         return 0
     except (OSError, ValueError, UnicodeError) as error:
         print(f"ERROR: {error}", file=sys.stderr)

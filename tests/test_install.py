@@ -123,6 +123,25 @@ class InstallTests(unittest.TestCase):
         self.assertFalse((home / ".agents" / "hooks").exists())
         self.assertFalse((home / ".agents" / "settings.json").exists())
 
+    def test_gemini_install_uses_native_paths_and_keeps_local_rules(self):
+        home = Path(self.temp.name) / "home-gemini"
+        gemini_cfg = home / ".gemini" / "config"
+        gemini_cfg.mkdir(parents=True)
+        (gemini_cfg / "GEMINI.md").write_bytes("# Minhas regras\n".encode("utf-8"))
+        env = dict(os.environ, USERPROFILE=str(home), HOME=str(home), GEMINI_CONFIG_DIR=str(gemini_cfg))
+        for flag in ("--apply", "--check"):
+            result = subprocess.run([sys.executable, str(SCRIPT), "--user", "--gemini", flag], env=env,
+                                    capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        rules = (gemini_cfg / "GEMINI.md").read_text(encoding="utf-8")
+        self.assertTrue(rules.startswith("# Minhas regras\n"))
+        self.assertIn("## Gemini / Antigravity", rules)
+        self.assertEqual(rules.count("claude-harness:start"), 1)
+        self.assertEqual(len(list((home / ".agents" / "skills").glob("*/SKILL.md"))), 15)
+        self.assertFalse((home / ".agents" / "skills" / "skill-creator").exists())
+        self.assertFalse((home / ".agents" / "hooks").exists())
+        self.assertFalse((home / ".agents" / "settings.json").exists())
+
     def test_unexpected_settings_shape_fails_without_writes(self):
         self.config.mkdir()
         local = self.config / "settings.local.json"
