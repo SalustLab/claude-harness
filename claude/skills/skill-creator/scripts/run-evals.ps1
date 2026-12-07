@@ -165,7 +165,7 @@ function Start-EvalRun($Eval, [int]$Run) {
 
 function Get-Transcript([string]$Base) {
     $skills = New-Object System.Collections.ArrayList; $cmds = New-Object System.Collections.ArrayList
-    $result = $null; $cost = $null; $turns = 0; $isError = $false; $loaded = @()
+    $result = $null; $cost = $null; $turns = 0; $isError = $false; $unchecked = $false; $loaded = @()
     $tokens = 0; $all = New-Object System.Collections.ArrayList; $notified = $false; $late = 0
     $file = Join-Path $Base 'out.jsonl'
     if (Test-Path $file) {
@@ -190,12 +190,19 @@ function Get-Transcript([string]$Base) {
                 # output_must_not_match still sees them, but they never replace the answer.
                 [void]$all.Add([string]$e.result); $cost = $e.total_cost_usd; $turns += [int]$e.num_turns
                 $u = $e.usage; if ($u) { $tokens += [int]$u.input_tokens + [int]$u.cache_creation_input_tokens + [int]$u.cache_read_input_tokens + [int]$u.output_tokens }
-                if ($notified) { $late++ } else { $result = [string]$e.result; $isError = [bool]$e.is_error }
+                if ($notified) { $late++ } else {
+                    $result = [string]$e.result; $isError = [bool]$e.is_error
+                    # Auto mode flags a result as an error when its classifier could not check a tool call; that is
+                    # the host's permission layer, not the answer, so it becomes a note and the content checks still grade.
+                    $errs = @($e.errors | Where-Object { $_ })
+                    $unchecked = $isError -and $errs.Count -gt 0 -and -not ($errs | Where-Object { $_ -notmatch 'auto_mode_unchecked' })
+                    if ($unchecked) { $isError = $false }
+                }
             }
         }
     }
     [pscustomobject]@{ Skills = @($skills | Select-Object -Unique); Commands = @($cmds); Result = $result; All = (@($all) -join "`n"); Late = $late
-        Cost = $cost; Turns = $turns; Tokens = $tokens; IsError = $isError; Loaded = $loaded }
+        Cost = $cost; Turns = $turns; Tokens = $tokens; IsError = $isError; Unchecked = [bool]$unchecked; Loaded = $loaded }
 }
 
 function Test-EvalRun($Job) {
@@ -205,6 +212,7 @@ function Test-EvalRun($Job) {
         $err = if (Test-Path "$($Job.Base)\err.txt") { (Get-Content "$($Job.Base)\err.txt" -Raw -Encoding UTF8) } else { '' }
         [void]$fail.Add("no final result (timeout or CLI error): $($err.Trim())")
     } elseif ($t.IsError) { [void]$fail.Add('final result flagged is_error') }
+    if ($t.Unchecked) { [void]$notes.Add('auto mode could not check a tool call (auto_mode_unchecked); not graded as an error') }
     # An assertion about a skill the session never loaded proves nothing: fail the run as a setup problem.
     foreach ($s in @($x.skills_invoked) + @($x.skills_not_invoked)) {
         if ($s -and $t.Loaded -notcontains $s) { [void]$fail.Add("skill '$s' was not loaded in the session (fixture/setup problem)") } }
