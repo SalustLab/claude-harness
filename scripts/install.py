@@ -70,7 +70,7 @@ def plan_install(destination, settings_name="settings.json", codex_home=None):
     # but never resolve the config directory itself or its managed children.
     destination = destination.parent.resolve() / destination.name
     reject_links(destination)
-    sources = sorted(p for p in SOURCE.rglob("*") if p.is_file())
+    sources = sorted(p for p in SOURCE.rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc")
     if not sources or not (SOURCE / "CLAUDE.md").is_file():
         raise ValueError("Harness payload missing")
     plan = []
