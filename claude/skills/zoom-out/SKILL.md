@@ -19,9 +19,9 @@ Keep the map at the level needed for the task — a paragraph for a narrow chang
 
 ## Handoffs
 
-- After mapping, return to `coding-skill-router` output: the map is the evidence line for this skill.
+- The map is this skill's evidence; keep it in the plan or the reply, then continue the task.
 - In plan mode: the map becomes the plan file's Context section and is this skill's evidence — "the plan is already drafted" is never a reason to skip; the map precedes the draft.
-- Feeds `tdd` (where the test seams are), `brainstorming` (what exists before designing), and `improve-codebase-architecture` (where the shallow modules are).
+- Feeds test writing (where the test seams are), `brainstorming` (what exists before designing), and `improve-codebase-architecture` (where the shallow modules are).
 
 ## Execution context for cross-repository work
 

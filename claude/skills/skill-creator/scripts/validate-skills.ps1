@@ -23,7 +23,7 @@ $KnownKeys = @('name', 'description', 'when_to_use', 'argument-hint', 'arguments
 $BuiltinNames = @('code-review', 'review', 'security-review', 'simplify', 'debug', 'init', 'loop', 'schedule', 'run',
     'claude-api', 'update-config', 'keybindings-help', 'fewer-permission-prompts', 'workflow-authoring', 'plugin-authoring',
     'dataviz', 'help', 'clear', 'compact', 'config', 'model', 'memory', 'mcp', 'login', 'logout', 'cost', 'usage', 'agents')
-$NeverTargets = @('coding-skill-router', 'release-readiness')
+$NeverTargets = @('release-readiness')
 $script:errors = 0; $script:warnings = 0
 function Err([string]$Skill, [string]$Msg) { $script:errors++; Write-Host "ERROR $Skill`: $Msg" -ForegroundColor Red }
 function Wrn([string]$Skill, [string]$Msg) { $script:warnings++; Write-Host "WARN  $Skill`: $Msg" -ForegroundColor Yellow }
@@ -137,7 +137,7 @@ foreach ($dir in $skills) {
         Invokes = ($graph[$n] -join ', '); Vcs = $(if ($fm.Meta.Contains('vcs')) { $fm.Meta['vcs'] } else { '' }) }
 }
 
-# invocation graph: targets exist, never router/release-readiness, no cycles
+# invocation graph: targets exist, never release-readiness, no cycles
 foreach ($s in $graph.Keys) {
     foreach ($t in $graph[$s]) {
         if (-not $graph.ContainsKey($t)) { Err $s "metadata.invokes target not found: $t" }

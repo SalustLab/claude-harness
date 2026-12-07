@@ -1,6 +1,6 @@
 ---
 name: security-audit
-description: Risk-based security audit of a change or component - traces attacker-controlled input through data flow, validation and framework protections, reports only confirmed exploitable findings (injection, XSS, authn/authz, IDOR, path traversal, SSRF, uploads, deserialization, secrets, data exposure, dependencies, trust boundaries). Use on request, or when a change touches a sensitive surface (auth, permissions, input reaching SQL/shell/HTML/paths/URLs, uploads, parsing, secrets, external integrations); PT - "auditoria de seguranca", "revisa a seguranca", "tem vulnerabilidade?", "OWASP". Works on Git and SVN diffs. Local alias of the upstream security-review skill; the built-in /security-review command stays available. Not for trivial changes without a sensitive surface or for exploit development against systems the user does not own.
+description: Risk-based security audit of a change or component: traces attacker-controlled input and reports only confirmed exploitable findings (injection, XSS, authn/authz, IDOR, path traversal, SSRF, uploads, deserialization, secrets). Use when security is asked for explicitly, or when a change touches a sensitive surface (auth, permissions, input reaching SQL/shell/HTML/paths/URLs, uploads, parsing, secrets, integrations); PT - "auditoria de seguranca", "revisa a seguranca", "tem vulnerabilidade?". For a general review request ("revisa", "review this change") start with diff-review, which runs this audit on sensitive surfaces. Git and SVN. Not for trivial changes without a sensitive surface or for exploit development.
 license: LICENSE
 metadata:
   short-description: Data-flow security audit with high-confidence findings
@@ -19,7 +19,7 @@ Identify exploitable security vulnerabilities in code. Report only **HIGH CONFID
 ## When to Run
 
 - On explicit request ("auditoria de segurança", "security review", "OWASP").
-- When the router, `diff-review` or `release-readiness` sees a **sensitive surface** in the change: authentication, sessions, permissions/roles, multi-tenant filtering, input reaching SQL/shell/HTML/file paths/URLs/redirects, uploads/downloads, deserialization or parsing of external data, secrets/tokens/credentials/config, crypto, logging of personal data, new dependencies or CI/build changes, external integrations (APIs, webhooks, queues).
+- When the agent, `diff-review` or `release-readiness` sees a **sensitive surface** in the change: authentication, sessions, permissions/roles, multi-tenant filtering, input reaching SQL/shell/HTML/file paths/URLs/redirects, uploads/downloads, deserialization or parsing of external data, secrets/tokens/credentials/config, crypto, logging of personal data, new dependencies or CI/build changes, external integrations (APIs, webhooks, queues).
 - Depth follows risk, not file count: a one-line change to a login query deserves an audit; a 30-file CSS refactor does not.
 - Reuse: if an audit of the same scope exists and nothing in that scope changed since, cite it instead of re-running.
 
@@ -243,8 +243,8 @@ If no vulnerabilities are found, state: "No high-confidence vulnerabilities iden
 
 ## Handoffs
 
-- Returns its report to the caller (user, router, `diff-review` or `release-readiness`). It does not invoke other skills and never decides release readiness.
-- Fixing findings is a new task routed by `coding-skill-router` (normally `tdd` with a regression test).
+- Returns its report to the caller (user, `diff-review` or `release-readiness`). It does not invoke other skills and never decides release readiness.
+- Fixing findings is a new task (normally a fix with a regression test that fails before it).
 
 ## Reference Files
 

@@ -6,12 +6,16 @@ Project scope installs into `<project>/.claude`. User scope installs into
 `CLAUDE_CONFIG_DIR` when set, otherwise `~/.claude`. The default invocation writes
 nothing and requires an explicit target. Preview and apply use the same options.
 
-Review `claude/CLAUDE.md` and the router first. Adapt rules to the recipient's
+Review `claude/CLAUDE.md` and `claude/hooks/task-gate.py` first. Adapt rules to the recipient's
 actual environment and project requirements. Do not infer tracker names,
 deployment flow, database access or permissions from this package.
 
 The installer adds a managed block to the destination's `.claude/CLAUDE.md` (or
-user-config `CLAUDE.md`), and copies seventeen skill directories including licenses.
+user-config `CLAUDE.md`), copies sixteen skill directories including licenses
+and the `hooks/task-gate.py` Stop hook, and merges one hook entry into
+`settings.json` (user scope) or `settings.local.json` (project scope). The entry
+uses absolute paths to the installing Python and the hook; rerun the installer
+after moving either. Files of the retired `coding-skill-router` are removed with a backup.
 It does not replace a project-root `CLAUDE.md` or `AGENTS.md`. Existing root and
 nested instructions may both load: inspect their compatibility before applying.
 
@@ -27,6 +31,8 @@ The output reports paths and actions, not file contents or credentials:
 
 - `ADD`: a missing file.
 - `APPEND`: add the managed instruction block without changing existing bytes.
+- `MERGE`: update the harness `Stop` hook entry inside `settings.json` / `settings.local.json` while preserving other keys.
+- `REMOVE`: remove a retired harness file (backed up first).
 - `CONFLICT`: an existing skill file or managed instruction block differs.
 - `SAME`: already installed; counted in the summary.
 
@@ -68,11 +74,23 @@ and any customizations. Recover earlier same-named skills from the backups.
 
 ## Runtime verification
 
-Restart Claude Code and run `/skills`. Check the seventeen names, then try a small
+Restart Claude Code and run `/skills`. Check the sixteen names, then try a small
 read-only request to map part of your project. `--check` proves files match; it
 does not authenticate Claude Code, prove tool availability or test model behavior.
 Where the host provides a different skill-loading tool, adapt the invocation
 instead of inventing tool names.
+
+## Codex
+
+`python scripts/install.py --user --codex` (then `--apply`, `--check`) installs the
+skills (except the Claude-specific `skill-creator`; Codex has its own) as native
+Codex skills in `~/.agents/skills` and writes `claude/CLAUDE.md`
+plus `codex/AGENTS.md` as one managed block in `$CODEX_HOME/AGENTS.md`; text outside
+the block stays. Files of the retired router in the deprecated `$CODEX_HOME/skills`
+are removed with a backup. No hook, MCP or `config.toml` change is made. Codex reads
+`AGENTS.md` from the nearest `project_root_markers` ancestor (default `.git`) down to
+the working directory, so instructions in a parent folder of a non-Git project load
+only when that folder holds a configured marker. Restart Codex and check `/skills`.
 
 ## Ponytail plugin
 
@@ -80,8 +98,8 @@ Ponytail ([DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail),
 MIT) is a recommended part of the harness, installed as a Claude Code plugin,
 not copied into this repo. It keeps a simplicity ladder active (smallest complete
 change, named skips) and adds `/ponytail-review`, `/ponytail-audit`,
-`/ponytail-debt`, `/ponytail-gain` and `/ponytail-help`. The router's Ponytail
-gate uses it when present and is skipped when absent.
+`/ponytail-debt`, `/ponytail-gain` and `/ponytail-help`. The harness works
+without it.
 
 It runs session hooks and, by default, writes a per-project task ledger to
 `~/.config/ponytail/band/`. An optional webhook stays empty unless configured.
@@ -107,14 +125,17 @@ Do not enable marketplace auto-update unless the user asks.
 
 - Context7 (recommended) can help look up versioned library docs. Official docs
   and installed sources are valid fallbacks; no API key is included or needed for
-  installation.
+  installation. Prefer `"alwaysLoad": false` in Claude Code so tool schemas load
+  on demand, and keep any API key in an environment variable (e.g.
+  `env_http_headers` in Codex `config.toml`), never hardcoded in plain text.
 - REA (recommended) can help reverse engineer binaries, apps and bundles when
-  source is missing. Use it only on artifacts the user is authorized to analyze.
-  See the README for setup commands for both servers.
+  source is missing. Use it only on artifacts the user is authorized to analyze,
+  and prefer project/local scope (`-s local`) so its tool list is not loaded in
+  unrelated projects. See the README for setup commands for both servers.
 - Browser MCPs may help UI tests when the user authorizes them. They are not
   configured by this package.
 - A simplicity plugin can complement the built-in minimal-change guidance.
-  The router does not assume one is installed or active.
+  Nothing in the harness assumes one is installed or active.
 - The bundled visual companion needs Node.js and Bash (Git Bash on Windows),
   and runs only after the user accepts it. Read its `visual-companion.md` before
   starting it. Without those tools, use text sketches and normal design dialogue.

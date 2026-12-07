@@ -2,6 +2,7 @@
 """Preview, install or check the harness. Python 3.10+, standard library only."""
 import argparse
 from datetime import datetime, timezone
+import json
 import os
 from pathlib import Path
 import sys
@@ -9,8 +10,12 @@ import tempfile
 import uuid
 
 SOURCE = Path(__file__).resolve().parents[1] / "claude"
+CODEX = SOURCE.parent / "codex" / "AGENTS.md"
+CODEX_SKIP = {"skill-creator"}  # Claude-specific eval tooling; Codex ships its own skill-creator
 START = b"<!-- claude-harness:start -->"
 END = b"<!-- claude-harness:end -->"
+HOOK = "hooks/task-gate.py"
+RETIRED = ("skills/coding-skill-router",)  # earlier harness files, removed (with backup) on install
 
 
 def reject_links(path):
@@ -35,20 +40,54 @@ def instruction_content(existing, content):
     return existing + separator + block + b"\n"
 
 
-def plan_install(destination):
+def settings_content(existing, destination):
+    """Add or refresh the harness Stop hook; every other setting keeps its value."""
+    settings = json.loads(existing.decode("utf-8-sig")) if existing else {}
+    if not isinstance(settings, dict):
+        raise ValueError("settings file is not a JSON object")
+    hook = {"type": "command", "timeout": 10,
+            "command": f'"{Path(sys.executable).as_posix()}" "{(destination / HOOK).as_posix()}"'}
+    hooks = settings.setdefault("hooks", {})
+    stop = hooks.setdefault("Stop", []) if isinstance(hooks, dict) else None
+    if not isinstance(stop, list) or not all(isinstance(g, dict) and isinstance(g.get("hooks", []), list) for g in stop):
+        raise ValueError("settings hooks.Stop is not a list of hook groups; fix it by hand, then rerun")
+    ours = [e for g in stop for e in g.get("hooks", [])
+            if isinstance(e, dict) and str(e.get("command", "")).rstrip('"').endswith(HOOK)]
+    if ours:
+        ours[0].clear()
+        ours[0].update(hook)
+    else:
+        stop.append({"hooks": [hook]})
+    if existing and json.loads(existing.decode("utf-8-sig")) == settings:
+        return existing  # already installed: keep the user's bytes and formatting
+    return (json.dumps(settings, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def plan_install(destination, settings_name="settings.json", codex_home=None):
+    """Plan a Claude Code install, or with codex_home a Codex one: skills under destination
+    (~/.agents) and the instructions as a managed block in codex_home/AGENTS.md."""
     # Resolve OS/user aliases above the chosen config root (e.g. macOS /var),
     # but never resolve the config directory itself or its managed children.
     destination = destination.parent.resolve() / destination.name
     reject_links(destination)
-    sources = sorted(p for p in SOURCE.rglob("*") if p.is_file())
+    sources = sorted(p for p in SOURCE.rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc")
     if not sources or not (SOURCE / "CLAUDE.md").is_file():
         raise ValueError("Harness payload missing")
     plan = []
+    instructions = Path("CLAUDE.md")
+    if codex_home:
+        codex_home = codex_home.parent.resolve() / codex_home.name
+        reject_links(codex_home)
+        sources = [p for p in sources if p.relative_to(SOURCE).parts[0] == "skills"
+                   and p.relative_to(SOURCE).parts[1] not in CODEX_SKIP] + [SOURCE / "CLAUDE.md"]
+        instructions = Path("AGENTS.md")
     for source in sources:
         if source.is_symlink():
             raise ValueError(f"Refusing linked source: {source}")
         relative = source.relative_to(SOURCE)
-        target = destination / relative
+        if relative == Path("CLAUDE.md"):
+            relative = instructions
+        target = (codex_home if codex_home and relative == instructions else destination) / relative
         reject_links(target)
         for ancestor in target.parents:
             if ancestor.exists() and not ancestor.is_dir():
@@ -57,17 +96,33 @@ def plan_install(destination):
             raise ValueError(f"Destination is not a regular file: {target}")
         before = target.read_bytes() if target.exists() else None
         after = source.read_bytes()
-        if relative == Path("CLAUDE.md"):
+        if relative == instructions:
+            if codex_home:
+                after = after.rstrip() + b"\n\n" + CODEX.read_bytes()
             after = instruction_content(before or b"", after)
         if before == after:
             action = "SAME"
         elif before is None:
             action = "ADD"
-        elif relative == Path("CLAUDE.md") and START not in before:
+        elif relative == instructions and START not in before:
             action = "APPEND"
         else:
             action = "CONFLICT"
         plan.append((relative, target, before, after, action))
+    for root in (destination, codex_home):
+        for folder in RETIRED if root else ():
+            for target in sorted(p for p in (root / folder).rglob("*") if p.is_file()):
+                reject_links(target)
+                label = target.relative_to(root) if root == destination else Path("codex-home") / target.relative_to(root)
+                plan.append((label, target, target.read_bytes(), None, "REMOVE"))
+    if codex_home:
+        return plan  # Codex has no harness hook; the closing gate is an instruction there
+    target = destination / settings_name
+    reject_links(target)
+    before = target.read_bytes() if target.exists() else None
+    after = settings_content(before, destination)
+    action = "SAME" if before == after else "ADD" if before is None else "MERGE"
+    plan.append((Path(settings_name), target, before, after, action))
     return plan
 
 
@@ -109,18 +164,30 @@ def apply_plan(destination, plan):
             current = target.read_bytes() if target.exists() else None
             if current != before:
                 raise ValueError(f"Destination changed during installation: {target}")
-            atomic_write(target, after)
+            if after is None:
+                target.unlink()
+            else:
+                atomic_write(target, after)
             written.append((target, before, after))
     except (OSError, ValueError):
         # Roll back only files still containing exactly what this run wrote.
         for target, before, after in reversed(written):
             reject_links(target)
-            if target.read_bytes() == after:
+            current = target.read_bytes() if target.exists() else None
+            if current == after:
                 if before is None:
                     target.unlink()
                 else:
                     atomic_write(target, before)
         raise
+    for _, target, _, after, _ in changed:  # drop folders a retirement left empty
+        if after is None:
+            for folder in target.parents:
+                if not folder.is_dir() or any(folder.iterdir()):
+                    break
+                folder.rmdir()
+                if folder.as_posix().endswith(RETIRED):  # never climb above the retired folder
+                    break
     return len(changed), backup
 
 
@@ -130,6 +197,8 @@ def main(argv=None):
     scope.add_argument("--project", type=Path, help="Target project; installs into its .claude directory")
     scope.add_argument("--user", action="store_true", help="Install for the current user")
     parser.add_argument("--config-dir", type=Path, help="Override user config directory (only with --user)")
+    parser.add_argument("--codex", action="store_true",
+                        help="Install for Codex instead (user scope): skills in ~/.agents/skills, rules in $CODEX_HOME/AGENTS.md")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true", help="Write the displayed plan")
     mode.add_argument("--check", action="store_true", help="Read-only verification; exit 1 if files differ")
@@ -137,17 +206,27 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.config_dir and not args.user:
         parser.error("--config-dir requires --user")
+    if args.codex and not args.user:
+        parser.error("--codex supports --user only")
+    codex_home = None
     if args.project:
         project = args.project.expanduser().absolute()
         if not project.is_dir():
             parser.error("--project must be an existing directory")
         destination = project / ".claude"
+        settings_name = "settings.local.json"  # absolute local paths stay out of the shared project settings
+    elif args.codex:
+        settings_name = None
+        destination = Path.home() / ".agents"
+        codex_home = (args.config_dir or Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")).expanduser().absolute()
     else:
+        settings_name = "settings.json"
         destination = (args.config_dir or Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")).expanduser().absolute()
     try:
-        if destination.resolve().is_relative_to(SOURCE.parent) or SOURCE.parent.is_relative_to(destination.resolve()):
-            raise ValueError("Target must be separate from the harness checkout")
-        plan = plan_install(destination)
+        for root in filter(None, (destination, codex_home)):
+            if root.resolve().is_relative_to(SOURCE.parent) or SOURCE.parent.is_relative_to(root.resolve()):
+                raise ValueError("Target must be separate from the harness checkout")
+        plan = plan_install(destination, settings_name, codex_home)
         print(f"Target: {destination}")
         for relative, _, _, _, action in plan:
             if action != "SAME":
@@ -164,7 +243,7 @@ def main(argv=None):
             print("Preview only. Add --apply to write; no files were changed.")
             return 0
         count, _ = apply_plan(destination, plan)
-        print(f"Applied {count} file changes. Restart Claude Code to load installed skills.")
+        print(f"Applied {count} file changes. Restart {'Codex' if codex_home else 'Claude Code'} to load installed skills.")
         return 0
     except (OSError, ValueError, UnicodeError) as error:
         print(f"ERROR: {error}", file=sys.stderr)

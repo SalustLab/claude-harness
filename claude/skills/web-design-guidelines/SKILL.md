@@ -80,8 +80,8 @@ Rules source: live (main) | snapshot 434b7f9
 Static only - needs visual/runtime validation: <contrast, focus visibility, layout at breakpoints, screen reader announcements, ...>
 ```
 
-Never state or imply that the interface was visually validated because the code review passed. Visual or runtime checks use Playwright MCP or Chrome DevTools MCP only with explicit authorization (see `coding-skill-router`, Browser MCPs). When mockups exist, comparing against them is a separate visual task.
+Never state or imply that the interface was visually validated because the code review passed. Visual or runtime checks use Playwright MCP or Chrome DevTools MCP only with explicit authorization. When mockups exist, comparing against them is a separate visual task.
 
 ## Handoffs
 
-Returns findings to the user, the router, `diff-review` or `release-readiness`. It never invokes other skills and never edits files.
+Returns findings to the user, `diff-review` or `release-readiness`. It never invokes other skills and never edits files.

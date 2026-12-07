@@ -1,5 +1,6 @@
 ---
 name: tdd
+disable-model-invocation: true
 description: Test-Driven Development - one test, make it pass, repeat, in vertical slices. Use for testable behavior changes (service/controller logic, validation, business rules, export/import, API contracts) and bug fixes with a clear cause; PT - "implementa", "corrige esse teste", "regra de negocio". Unknown or intermittent cause - diagnose first.
 ---
 

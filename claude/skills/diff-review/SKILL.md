@@ -1,6 +1,6 @@
 ---
 name: diff-review
-description: Two-axis review of a change - Standards (repo conventions, architecture, maintainability, safety rules) and Spec (requirements, acceptance criteria, docs) - reported separately, each finding with severity, location and evidence, classified as proven bug, plausible risk or suggestion. Works on Git (working tree, commit, branch, range) and SVN (working-copy diff, revision, revision range, branch URL). Use when asked to review a diff, PR, branch, revision or work in progress, and as the review step of release-readiness; PT - "revisa", "faz code review", "revisa o diff", "revisa a revisao 1234", "revisa minhas alteracoes". Local alias of the upstream code-review skill; the built-in /code-review and /review commands stay available. Not for security-only audits (security-audit) or UI guideline audits (web-design-guidelines).
+description: Two-axis review of a change - Standards (conventions, architecture, safety) and Spec (requirements, acceptance criteria) - with severity, location and evidence per finding; on sensitive surfaces it runs security-audit. Git (working tree, commit, branch, range) and SVN (working copy, revision, branch URL). Use for any request to review a diff, PR, branch, revision or work in progress, and as the review step of release-readiness; PT - "revisa", "faz code review", "revisa a revisao 1234", "revisa minhas alteracoes", "revisa essa mudanca antes de eu commitar". Not for security-only audits (security-audit) or UI guideline audits (web-design-guidelines).
 metadata:
   short-description: Standards + Spec review for Git and SVN changes
   source: mattpocock/skills code-review @4ae2317 (MIT), adapted 2026-11-11
@@ -95,9 +95,11 @@ Do not turn this into a separate diff-bloat audit; flag only the smells above.
 
 `BUG` and `RISK` carry a severity (`critical`, `high`, `medium`, `low`). Prioritise concrete problems; cite `path:line`. A review is static unless you ran something. Never imply tests passed when they were not run.
 
-**Sensitive surface.** If the change touches authentication, permissions, input reaching SQL/shell/HTML/paths/URLs, uploads, deserialization, secrets/config or external integrations, run `security-audit` on the same scope once, unless a valid audit of that scope already exists. Reference its report; do not duplicate its findings.
+## 5. Sensitive surface: invoke security-audit
 
-## 5. Report
+If the change touches authentication, permissions, input reaching SQL/shell/HTML/paths/URLs, uploads, deserialization, secrets/config or external integrations, invoke the `security-audit` skill on the same scope once before reporting, even when you already spotted the vulnerability, unless a valid audit of that scope already exists. Reference its report; do not duplicate its findings. Otherwise record "not applicable" and why.
+
+## 6. Report
 
 Present the axes under separate headings, verbatim or lightly cleaned. Do **not** merge or rerank findings across axes. Never fold findings into a generic list such as "points to check".
 
@@ -124,6 +126,6 @@ Inside a finding line, the `·` separated parts may carry short labels in the co
 
 ## Handoffs
 
-- Called by the user, the router or `release-readiness`. Return the report; never invoke `release-readiness` or the router from here, and never decide release readiness.
-- Fixes are a new task routed by `coding-skill-router`.
+- Called by the user or `release-readiness`. Return the report; never invoke `release-readiness` from here, and never decide release readiness.
+- Fixes are a new task.
 - UI changes: mention `web-design-guidelines` when UX/accessibility is in scope; do not run it unasked.

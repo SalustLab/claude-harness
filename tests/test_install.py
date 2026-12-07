@@ -1,5 +1,6 @@
 """Isolated integration checks; never read or write the real Claude profile."""
 import importlib.util
+import json
 from pathlib import Path
 import os
 import subprocess
@@ -52,7 +53,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
         self.assertEqual(settings.read_bytes(), b'{"permissions":{"defaultMode":"default"}}\n')
         self.assertEqual(other.read_bytes(), b"My own skill\n")
-        self.assertEqual(len(list((self.config / "skills").glob("*/SKILL.md"))), 18)
+        self.assertEqual(len(list((self.config / "skills").glob("*/SKILL.md"))), 17)
         self.assertFalse((self.config / ".harness-backups").exists())
 
     def test_existing_instructions_survive_and_have_exact_backup(self):
@@ -66,6 +67,71 @@ class InstallTests(unittest.TestCase):
         backups = list((self.config / ".harness-backups").glob("*/CLAUDE.md"))
         self.assertEqual([p.read_bytes() for p in backups], [own])
         self.run_install("--check")
+
+    def test_stop_hook_is_merged_once_into_local_settings(self):
+        self.config.mkdir()
+        local = self.config / "settings.local.json"
+        local.write_text('{"model": "x", "hooks": {"Stop": [{"hooks": [{"type": "command", "command": "mine"}]}]}}',
+                         encoding="utf-8")
+        self.run_install("--apply")
+        settings = json.loads(local.read_text(encoding="utf-8"))
+        self.assertEqual(settings["model"], "x")
+        commands = [h["command"] for g in settings["hooks"]["Stop"] for h in g["hooks"]]
+        self.assertEqual(commands[0], "mine")
+        self.assertEqual(sum("task-gate.py" in c for c in commands), 1)
+        self.assertIn((self.config.resolve() / "hooks" / "task-gate.py").as_posix(), commands[1])
+        self.assertFalse((self.config / "settings.json").exists())
+        self.run_install("--apply")
+        self.run_install("--check")
+
+    def test_retired_router_is_removed_with_backup(self):
+        old = self.config / "skills" / "coding-skill-router" / "SKILL.md"
+        old.parent.mkdir(parents=True)
+        old.write_bytes(b"old router")
+        self.run_install("--apply")
+        self.assertFalse(old.exists())
+        self.assertFalse(old.parent.exists())
+        self.assertTrue((self.config / "skills").is_dir())
+        backups = list((self.config / ".harness-backups").glob("*/skills/coding-skill-router/SKILL.md"))
+        self.assertEqual([b.read_bytes() for b in backups], [b"old router"])
+
+    def test_codex_install_uses_native_paths_and_keeps_local_rules(self):
+        home = Path(self.temp.name) / "home"
+        codex = home / ".codex"
+        old = codex / "skills" / "coding-skill-router" / "SKILL.md"
+        native = home / ".agents" / "skills" / "coding-skill-router" / "SKILL.md"
+        for path, data in ((old, b"old entry"), (native, b"native entry")):
+            path.parent.mkdir(parents=True)
+            path.write_bytes(data)
+        (codex / "AGENTS.md").write_bytes("# Minhas regras\n".encode("utf-8"))
+        env = dict(os.environ, USERPROFILE=str(home), HOME=str(home), CODEX_HOME=str(codex))
+        for flag in ("--apply", "--check"):
+            result = subprocess.run([sys.executable, str(SCRIPT), "--user", "--codex", flag], env=env,
+                                    capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        agents = (codex / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertTrue(agents.startswith("# Minhas regras\n"))
+        self.assertIn("## Codex", agents)
+        self.assertEqual(agents.count("claude-harness:start"), 1)
+        self.assertEqual(len(list((home / ".agents" / "skills").glob("*/SKILL.md"))), 15)
+        self.assertFalse((home / ".agents" / "skills" / "skill-creator").exists())
+        self.assertFalse(old.exists() or native.exists())
+        self.assertTrue((codex / "skills").is_dir())  # cleanup stops at the retired folder
+        backups = sorted(b.read_bytes() for b in (home / ".agents" / ".harness-backups").rglob("SKILL.md")
+                         if "coding-skill-router" in b.parts)
+        self.assertEqual(backups, [b"native entry", b"old entry"])
+        self.assertFalse((home / ".agents" / "hooks").exists())
+        self.assertFalse((home / ".agents" / "settings.json").exists())
+
+    def test_unexpected_settings_shape_fails_without_writes(self):
+        self.config.mkdir()
+        local = self.config / "settings.local.json"
+        for text in ('{"hooks": []}', '{"hooks": null}', '{"hooks": {"Stop": {}}}', '{"hooks": {"Stop": ["x"]}}'):
+            local.write_text(text, encoding="utf-8")
+            before = self.snapshot()
+            result = self.run_install("--apply", code=1)
+            self.assertIn("hooks.Stop", result.stderr)
+            self.assertEqual(self.snapshot(), before)
 
     def test_conflict_aborts_entire_apply(self):
         skill = self.config / "skills" / "zoom-out" / "SKILL.md"

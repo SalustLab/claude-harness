@@ -1,5 +1,6 @@
 ---
 name: agent-doctor
+disable-model-invocation: true
 description: Audit the current repository for agent-readiness - doc gaps, context routing, onboarding quality for AI agents - with concrete recommendations. Use when asked to audit agent docs or improve how agents navigate the repo; PT - "audita o repo para agentes", "lacunas de docs", "prepara o repo para IA". Never for runtime bugs or code fixes.
 ---
 
@@ -57,4 +58,4 @@ Keep recommendations specific to the repository. Avoid generic agent advice.
 
 ## Handoffs
 
-- Implementing the recommended docs? Route via `coding-skill-router` (`ai-context-docs` package: `zoom-out` + `grill-with-docs`).
+- Implementing the recommended docs? That is a new task; `zoom-out` and `grill-with-docs` usually fit.

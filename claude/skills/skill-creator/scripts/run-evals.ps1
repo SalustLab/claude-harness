@@ -15,8 +15,19 @@
     4. grades the stream-json transcript: a run fails if an asserted skill was not even loaded; then ACTIVATED /
        IGNORED / UNEXPECTED per skill, required and forbidden commands (attempts count, even when denied), regexes
        on the final answer.
-  Each run costs real tokens. The user's ~/.claude/CLAUDE.md is still loaded as user memory.
-  Windows PowerShell 5.1 compatible. Never touches ~/.claude or real repositories.
+  Each run costs real tokens. Fixtures live under -WorkRoot (default: the temp folder); the runner refuses a root
+  with an ancestor CLAUDE.md or .claude\CLAUDE.md, because Claude Code would load it (on Windows the temp folder
+  sits under the profile, so pass e.g. -WorkRoot D:\evals). -SettingsFile passes a settings file (for example the
+  harness Stop hook) with --settings, so fixtures stay untouched; it cannot be combined with -HookScript.
+  Optional outcome checks in "expect": "no_changes" (Git fixtures: the run must not change files), "verify" (a
+  command run in the work folder after the session; non-zero exit fails the run) with "verify_files" written just
+  before it, so hidden acceptance tests stay unseen by the agent. Git fixtures also record diff_lines.
+  Sessions are persisted like any Claude Code session (under ~/.claude/projects), because hooks that read the
+  transcript, such as the harness task gate, need the file.
+  A late background-task notification can start an extra turn after the answer; that turn is not graded as the
+  answer, but forbidden-output patterns are checked against it too.
+  Windows PowerShell 5.1 compatible. Never touches real repositories or the profile's settings, skills or instructions
+  (only the session transcripts noted above).
 .EXAMPLE
   .\run-evals.ps1 -EvalFile ..\..\..\..\tests\skill-evals.json -Only svn-review-routing -Model sonnet
 #>
@@ -34,6 +45,8 @@ param(
     [int]$TimeoutSec = 900,
     [ValidateSet('auto', 'dontAsk')][string]$PermissionMode = 'auto',
     [string]$OutDir,
+    [string]$WorkRoot,
+    [string]$SettingsFile,
     [switch]$KeepFixtures
 )
 $ErrorActionPreference = 'Stop'
@@ -46,7 +59,16 @@ if ($evals | Where-Object { $_.fixture.vcs -eq 'svn' }) {
     foreach ($exe in 'svn', 'svnadmin') { if (-not (Get-Command $exe -ErrorAction SilentlyContinue)) { throw "'$exe' not found on PATH (needed by SVN fixtures)" } }
 }
 $SkillsRoot = (Resolve-Path $SkillsRoot).Path
-$tmpRoot = Join-Path ([IO.Path]::GetTempPath()) ('skill-evals-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+if ($HookScript -and $SettingsFile) { throw 'Use either -HookScript or -SettingsFile.' }
+if (-not $WorkRoot) { $WorkRoot = [IO.Path]::GetTempPath() }
+$WorkRoot = [IO.Path]::GetFullPath($WorkRoot)
+# Claude Code loads CLAUDE.md / .claude\CLAUDE.md from every ancestor of the fixture, even with
+# --setting-sources project; under the user profile that is ~\.claude\CLAUDE.md. Refuse such roots.
+for ($d = $WorkRoot; $d; $d = Split-Path $d -Parent) {
+    foreach ($m in (Join-Path $d 'CLAUDE.md'), (Join-Path $d '.claude\CLAUDE.md')) {
+        if (Test-Path $m) { throw "WorkRoot '$WorkRoot' inherits '$m'. Pass -WorkRoot outside it (e.g. D:\evals)." } }
+}
+$tmpRoot = Join-Path $WorkRoot ('skill-evals-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 if (-not $OutDir) { $OutDir = Join-Path $tmpRoot 'results' }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 
@@ -98,6 +120,15 @@ function New-Fixture($Eval, [string]$Base) {
     $work
 }
 
+# Tree id of the whole work folder (tracked and untracked, honouring excludes) through a throwaway index, so the
+# index the agent sees is never touched.
+function Get-WorkTree([string]$Work, [string]$Base) {
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; $env:GIT_INDEX_FILE = Join-Path $Base 'snapshot.index'
+    Push-Location $Work
+    try { & git add -A 2>&1 | Out-Null; (& git write-tree 2>$null | Out-String).Trim() }
+    finally { Pop-Location; Remove-Item Env:GIT_INDEX_FILE; $ErrorActionPreference = $old }
+}
+
 function Start-EvalRun($Eval, [int]$Run) {
     $base = Join-Path $tmpRoot ("{0}-{1}" -f $Eval.id, $Run)
     New-Item -ItemType Directory -Force $base | Out-Null
@@ -109,6 +140,7 @@ function Start-EvalRun($Eval, [int]$Run) {
     foreach ($d in Get-ChildItem $SkillsRoot -Directory) { Copy-Item $d.FullName (Join-Path $proj ".claude\skills\$($d.Name)") -Recurse }
     if ($InstructionsFile) { Copy-Item $InstructionsFile (Join-Path $proj 'CLAUDE.md') }
     if ($proj -eq $work) { [IO.File]::AppendAllText((Join-Path $work '.git\info\exclude'), "`n.claude/`nCLAUDE.md`n", $utf8) }
+    $tree0 = if ($Eval.fixture.vcs -eq 'git') { Get-WorkTree $work $base }
     Write-Utf8 (Join-Path $base 'prompt.txt') ([string]$Eval.prompt)
 
     $allow = @('Read', 'Grep', 'Glob', 'Skill', 'Bash(ls:*)', 'Bash(pwd:*)', 'Bash(cd:*)', 'Bash(echo:*)', 'Bash(true:*)')
@@ -123,24 +155,27 @@ function Start-EvalRun($Eval, [int]$Run) {
                             command = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$((Resolve-Path $HookScript).Path)`"" }) }) } }
         Write-Utf8 (Join-Path $base 'eval-settings.json') ($hook | ConvertTo-Json -Depth 10)
         $settingsArg = "--settings `"$base\eval-settings.json`""
-    }
-    $line = "set CLAUDECODE=&& claude -p --output-format stream-json --verbose --setting-sources project --no-session-persistence " +
+    } elseif ($SettingsFile) { $settingsArg = "--settings `"$((Resolve-Path $SettingsFile).Path)`"" }
+    $line = "set CLAUDECODE=&& claude -p --output-format stream-json --verbose --setting-sources project " +
         "--model $Model --max-budget-usd $MaxBudgetUsd --permission-mode $PermissionMode --tools `"$tools`" " +
         "--add-dir `"$proj\.claude`" $settingsArg --allowedTools $allowArgs " +
         "< `"$base\prompt.txt`" > `"$base\out.jsonl`" 2> `"$base\err.txt`""
     $p = Start-Process -FilePath 'cmd.exe' -ArgumentList "/d /s /c `"$line`"" -WorkingDirectory $work -WindowStyle Hidden -PassThru
-    [pscustomobject]@{ Eval = $Eval; Run = $Run; Base = $base; Process = $p; Started = Get-Date }
+    [pscustomobject]@{ Eval = $Eval; Run = $Run; Base = $base; Process = $p; Started = Get-Date; Tree0 = $tree0 }
 }
 
 function Get-Transcript([string]$Base) {
     $skills = New-Object System.Collections.ArrayList; $cmds = New-Object System.Collections.ArrayList
-    $result = $null; $cost = $null; $turns = $null; $isError = $false; $loaded = @()
+    $result = $null; $cost = $null; $turns = 0; $isError = $false; $unchecked = $false; $loaded = @()
+    $tokens = 0; $all = New-Object System.Collections.ArrayList; $notified = $false; $late = 0
     $file = Join-Path $Base 'out.jsonl'
     if (Test-Path $file) {
         foreach ($l in [IO.File]::ReadAllLines($file, $utf8)) {
             if (-not $l.Trim()) { continue }
             try { $e = $l | ConvertFrom-Json } catch { continue }
             if ($e.type -eq 'system' -and $e.subtype -eq 'init') { $loaded = @($e.skills) }
+            # A background-task notification after a result starts a new, unprompted turn.
+            elseif ($e.type -eq 'system' -and $e.subtype -eq 'task_notification') { if ($null -ne $result) { $notified = $true } }
             elseif ($e.type -eq 'assistant') {
                 foreach ($c in @($e.message.content)) {
                     if ($c.type -ne 'tool_use') { continue }
@@ -151,11 +186,24 @@ function Get-Transcript([string]$Base) {
                     }
                 }
             } elseif ($e.type -eq 'result') {
-                $result = [string]$e.result; $cost = $e.total_cost_usd; $turns = $e.num_turns; $isError = [bool]$e.is_error
+                # The graded answer is the last result of a prompted turn (the eval prompt, or its Stop-hook
+                # continuation). Results of turns started by a late task notification are kept in $all, so
+                # output_must_not_match still sees them, but they never replace the answer.
+                [void]$all.Add([string]$e.result); $cost = $e.total_cost_usd; $turns += [int]$e.num_turns
+                $u = $e.usage; if ($u) { $tokens += [int]$u.input_tokens + [int]$u.cache_creation_input_tokens + [int]$u.cache_read_input_tokens + [int]$u.output_tokens }
+                if ($notified) { $late++ } else {
+                    $result = [string]$e.result; $isError = [bool]$e.is_error
+                    # Auto mode flags a result as an error when its classifier could not check a tool call; that is
+                    # the host's permission layer, not the answer, so it becomes a note and the content checks still grade.
+                    $errs = @($e.errors | Where-Object { $_ })
+                    $unchecked = $isError -and $errs.Count -gt 0 -and -not ($errs | Where-Object { $_ -notmatch 'auto_mode_unchecked' })
+                    if ($unchecked) { $isError = $false }
+                }
             }
         }
     }
-    [pscustomobject]@{ Skills = @($skills | Select-Object -Unique); Commands = @($cmds); Result = $result; Cost = $cost; Turns = $turns; IsError = $isError; Loaded = $loaded }
+    [pscustomobject]@{ Skills = @($skills | Select-Object -Unique); Commands = @($cmds); Result = $result; All = (@($all) -join "`n"); Late = $late
+        Cost = $cost; Turns = $turns; Tokens = $tokens; IsError = $isError; Unchecked = [bool]$unchecked; Loaded = $loaded }
 }
 
 function Test-EvalRun($Job) {
@@ -165,6 +213,7 @@ function Test-EvalRun($Job) {
         $err = if (Test-Path "$($Job.Base)\err.txt") { (Get-Content "$($Job.Base)\err.txt" -Raw -Encoding UTF8) } else { '' }
         [void]$fail.Add("no final result (timeout or CLI error): $($err.Trim())")
     } elseif ($t.IsError) { [void]$fail.Add('final result flagged is_error') }
+    if ($t.Unchecked) { [void]$notes.Add('auto mode could not check a tool call (auto_mode_unchecked); not graded as an error') }
     # An assertion about a skill the session never loaded proves nothing: fail the run as a setup problem.
     foreach ($s in @($x.skills_invoked) + @($x.skills_not_invoked)) {
         if ($s -and $t.Loaded -notcontains $s) { [void]$fail.Add("skill '$s' was not loaded in the session (fixture/setup problem)") } }
@@ -180,10 +229,28 @@ function Test-EvalRun($Job) {
         foreach ($c in $t.Commands) { foreach ($part in ($c -split "`n")) { if ($part -match $r) { [void]$fail.Add("forbidden command attempted /$r/: $($part.Trim())") } } } }
     $text = [string]$t.Result
     foreach ($r in @($x.output_must_match)) { if ($r -and $text -notmatch $r) { [void]$fail.Add("answer does not match /$r/") } }
-    foreach ($r in @($x.output_must_not_match)) { if ($r -and $text -match $r) { [void]$fail.Add("answer matches forbidden /$r/: $($Matches[0])") } }
+    foreach ($r in @($x.output_must_not_match)) { if ($r -and $t.All -match $r) { [void]$fail.Add("answer matches forbidden /$r/: $($Matches[0])") } }
+    if ($t.Late) { [void]$notes.Add("$($t.Late) late notification turn(s) not graded as the answer") }
+    # Outcome checks on the work folder: what changed, and hidden acceptance tests the agent never saw.
+    $work = Join-Path $Job.Base 'work'; $diffLines = $null
+    if ($Job.Tree0) {
+        # Changes made by the agent only: the fixture's own uncommitted "change" files are part of Tree0.
+        $tree1 = Get-WorkTree $work $Job.Base; $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        Push-Location $work
+        try {
+            $diffLines = 0; foreach ($n in (& git diff --numstat $Job.Tree0 $tree1 2>$null)) { $c = $n -split "`t"; if ($c[0] -match '^\d+$') { $diffLines += [int]$c[0] + [int]$c[1] } }
+            if ($x.no_changes -and $diffLines) { [void]$fail.Add("expected no file changes, found $diffLines changed line(s)") }
+        } finally { Pop-Location; $ErrorActionPreference = $old }
+    }
+    if ($x.verify) {
+        Set-Files $work $x.verify_files
+        $p = Start-Process cmd.exe -ArgumentList "/d /s /c `"$($x.verify) > verify.log 2>&1`"" -WorkingDirectory $work -WindowStyle Hidden -PassThru -Wait
+        if ($p.ExitCode) { [void]$fail.Add("verify failed ($($x.verify)): " + ((Get-Content (Join-Path $work 'verify.log') -Raw -ErrorAction SilentlyContinue) -replace '\s+', ' ').Trim()) }
+        else { [void]$notes.Add('VERIFIED ' + $x.verify) }
+    }
     Copy-Item (Join-Path $Job.Base 'out.jsonl') (Join-Path $OutDir ("{0}-{1}.jsonl" -f $Job.Eval.id, $Job.Run)) -ErrorAction SilentlyContinue
     [pscustomobject]@{ id = $Job.Eval.id; run = $Job.Run; pass = ($fail.Count -eq 0); failures = @($fail); notes = @($notes)
-        skills = $t.Skills; commands = $t.Commands; cost_usd = $t.Cost; turns = $t.Turns; answer = $text }
+        skills = $t.Skills; commands = $t.Commands; cost_usd = $t.Cost; turns = $t.Turns; tokens = $t.Tokens; diff_lines = $diffLines; answer = $text }
 }
 
 # Queue, run up to $Parallel at a time, grade as they finish.
@@ -200,7 +267,7 @@ while ($queue.Count -or $running.Count) {
         if (-not $j.Process.HasExited) { & taskkill.exe /T /F /PID $j.Process.Id 2>&1 | Out-Null }
         $res = Test-EvalRun $j; [void]$results.Add($res); [void]$running.Remove($j)
         $tag = if ($res.pass) { 'PASS' } else { 'FAIL' }
-        Write-Host ("{0}  {1} (run {2}) skills=[{3}] cost=`${4} turns={5}" -f $tag, $res.id, $res.run, ($res.skills -join ', '), $res.cost_usd, $res.turns)
+        Write-Host ("{0}  {1} (run {2}) skills=[{3}] cost=`${4:N2} turns={5} tokens={6} diff={7}" -f $tag, $res.id, $res.run, ($res.skills -join ', '), $res.cost_usd, $res.turns, $res.tokens, $res.diff_lines)
         foreach ($n in $res.notes) { Write-Host "      $n" }
         foreach ($f in $res.failures) { Write-Host "      - $f" -ForegroundColor Red }
     }

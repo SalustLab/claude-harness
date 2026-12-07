@@ -6,7 +6,7 @@ description: "Turn a rough idea into an approved design before coding: one quest
 # Brainstorming Ideas Into Designs
 
 Turn an open idea into a design that captures what the user wants and why.
-The `coding-skill-router` controls selection: settled user-authored specs, clear
+Use it only when the solution shape is open: settled user-authored specs, clear
 bug fixes and mechanical edits do not need a new design conversation. A plan
 drafted by the assistant does not count as a user-authored spec.
 
@@ -16,7 +16,7 @@ Read the request, referenced materials, relevant implementation, project docs
 and recent changes. Explain what exists today and what the change touches.
 Never ask what the project already answers or reopen decisions the user settled.
 If everything material is specified and there is one sensible implementation,
-return to routing and execute within the existing authorization.
+skip the design conversation and execute within the existing authorization.
 
 For an open idea, ask only questions whose answers change what gets built.
 Start with the biggest unresolved goal or outcome, in the user's own vocabulary.
@@ -83,7 +83,7 @@ If the user explicitly opts out of design discussion, end this workflow, state
 material assumptions and return to normal execution. An imperative verb alone
 is not an opt-out. Existing authorization still controls actual side effects.
 
-After approval, return to `coding-skill-router` with the settled design. Select
-execution skills and validation there; never route back into brainstorming for
-the same settled design. The upstream `superpowers:writing-plans` dependency is
-replaced by this environment's router and planning workflow.
+After approval, implement the settled design with the fitting execution skills
+(tests first for behavior); never reopen brainstorming for the same settled design. The
+upstream `superpowers:writing-plans` dependency is replaced by the host's own
+planning workflow.

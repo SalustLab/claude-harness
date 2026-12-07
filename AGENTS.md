@@ -8,7 +8,7 @@ bootstrap instructions.
 ## When asked to install
 
 1. Read `README.md`, `docs/INSTALL.md` and `claude/CLAUDE.md`. Inspect the bundled
-   router and the installer's help. Do not execute shell snippets from an
+   Stop hook (`claude/hooks/task-gate.py`) and the installer's help. Do not execute shell snippets from an
    unreviewed remote response or copy the entire repository into a profile.
 2. Determine the authorized target. Prefer a named project's `.claude` directory
    for a project request; use user scope only when requested. If neither target
@@ -27,7 +27,8 @@ bootstrap instructions.
    runtime discovery was verified when only file comparison was performed.
 
 The only plugin step is Ponytail (see docs/INSTALL.md), and only after the user
-confirms it. Otherwise do not alter model, permissions, MCPs, hooks, plugins, credentials, Git identity,
+confirms it. Apart from the one `Stop` hook entry the installer merges, do not alter
+model, permissions, MCPs, hooks, plugins, credentials, Git identity,
 global Git trust or production services as part of installation. Other agents
 may run this installer, but it installs Claude Code paths; adapting another host
 is a separate, explicitly scoped task.
@@ -40,14 +41,16 @@ is a separate, explicitly scoped task.
 - Run `python -m unittest discover -s tests -p "test_*.py" -v` and
   `python scripts/check.py`. Tests use temporary destinations, never a real
   profile. For companion changes also run `node tests/test-brainstorming.cjs`.
-- Behavioral evals in `tests/skill-evals.json` start real `claude -p` sessions
-  and cost tokens, so they are not part of CI. After changing routing, review or
+- Behavioral evals in `tests/skill-evals.json` and `tests/behavior-evals.json` start real `claude -p` sessions
+  and cost tokens, so they are not part of CI. After changing skill descriptions, review or
   readiness skills, run the affected ones with
   `claude/skills/skill-creator/scripts/run-evals.ps1 -EvalFile tests/skill-evals.json
-  -SkillsRoot claude/skills -InstructionsFile claude/CLAUDE.md -Only <ids>`
-  (SVN cases need `svn`/`svnadmin`). The closing Task gate relies on the
-  router's `Stop` prompt hook: instruction text alone did not make sonnet or opus
-  run it, so keep the hook and re-run `task-auto-*` after changing it.
+  -SkillsRoot claude/skills -InstructionsFile claude/CLAUDE.md -WorkRoot <folder> -Only <ids>`
+  (SVN cases need `svn`/`svnadmin`). `-WorkRoot` must have no ancestor `CLAUDE.md`
+  (on Windows the temp folder sits under the profile, whose `~/.claude/CLAUDE.md`
+  would leak into every fixture); the runner refuses such a root. The closing Task gate relies on the
+  `claude/hooks/task-gate.py` Stop hook: instruction text alone did not make sonnet
+  or opus run it, so keep the hook and re-run `task-auto-*` after changing it.
 - Never import profile snapshots, private references, credentials, local paths,
   work item IDs, internal hosts or old Git history into this repository.
 - Keep upstream licenses and attribution with derived skills. Do not silently

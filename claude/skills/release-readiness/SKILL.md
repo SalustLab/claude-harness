@@ -1,6 +1,6 @@
 ---
 name: release-readiness
-description: Evidence-based readiness audit at two levels - Task Readiness (was the requested task really done? works from the user's request when no ticket exists) and Release Readiness (can the changes be delivered, merged, sent to homologation or published?). Finds the specification, builds a requirement-to-evidence matrix, runs implementation, quality and manual-validation checklists, and decides GO, NO-GO or CONDITIONAL per level. Corporate mode for tickets with formal acceptance criteria. Works on Git and SVN, on finished or partial work. Use when asked whether a task, branch, revision or ticket is done or ready to deliver, release, close or send to homologation, and as the closing Task Readiness gate of a relevant implementation; PT - "ta pronto pra entregar?", "a tarefa ta concluida?", "valida o chamado", "checklist de entrega", "o que falta pra fechar?", "pode mandar pra homologacao?". Read-only; never publishes, deploys or updates tickets. Not for trivial edits.
+description: Evidence-based readiness audit: Task Readiness (was the requested task really done?) and Release Readiness (can it be delivered, merged, sent to homologation or published?), with a requirement-to-evidence matrix and a GO, NO-GO or CONDITIONAL decision. Corporate mode for tickets with acceptance criteria; Git and SVN. Use when asked whether a task, branch, revision or ticket is done or ready to deliver, and as the closing Task gate of an implementation that adds or changes behavior; PT - "ta pronto pra entregar?", "a tarefa ta concluida?", "valida o chamado", "o que falta pra fechar?", "pode mandar pra homologacao?". Read-only. Not for trivial edits.
 metadata:
   short-description: Requirement-to-evidence delivery audit (GO / NO-GO / CONDITIONAL)
   source: original (claude-harness)
@@ -16,9 +16,9 @@ Answer one question with evidence: **does this delivery meet what was asked, and
 | Level | Question | Specification |
 | --- | --- | --- |
 | **Task Readiness** | Was the requested task actually completed? Personal features, tickets, bug fixes, refactors, behavior changes, multi-file work | The user's request and the decisions recorded since then are enough; a ticket's formal criteria when one exists |
-| **Release Readiness** | Is this set of changes ready to deliver, merge, send to homologation, distribute or publish? | Task Readiness of the delivery scope plus the release requirements (Step 7) |
+| **Release Readiness** | Is this set of changes ready to deliver, merge, send to homologation, distribute or publish? | Task Readiness of the delivery scope plus the release requirements (Step 7, in `references/corporate-and-release.md`) |
 
-Pick the level from the question: "is it done / what is missing / close the task" is Task; "deliver, release, publish, merge, homologation, close the version" is Release. The router's closing gate is Task. A Task Readiness `GO` never implies a Release Readiness `GO`: the task can be done while the release still waits for homologation, hardware validation or an external approval.
+Pick the level from the question: "is it done / what is missing / close the task" is Task; "deliver, release, publish, merge, homologation, close the version" is Release. The closing gate after an implementation is Task. A Task Readiness `GO` never implies a Release Readiness `GO`: the task can be done while the release still waits for homologation, hardware validation or an external approval.
 
 Depth follows the scope: a medium change gets a short checklist (requirements, tests, docs, pending items); a large, corporate or high-risk one gets the full matrix.
 
@@ -27,7 +27,7 @@ Depth follows the scope: a medium change gets a short checklist (requirements, t
 | Mode | When | Output |
 | --- | --- | --- |
 | **Readiness Check** | On demand, for a branch, SVN revision, diff, ticket or work in progress | Audit + checklist; changes nothing |
-| **Pre-Release Gate** | Before a delivery or release, or at the close of an implementation (router or explicit request) | Collects validation evidence, lists blockers; never publishes or deploys |
+| **Pre-Release Gate** | Before a delivery or release, or at the close of an implementation (closing gate or explicit request) | Collects validation evidence, lists blockers; never publishes or deploys |
 
 Levels and modes combine: Task + Readiness Check (audit a partial feature), Task + Pre-Release Gate (the closing gate of an implementation), Release + Pre-Release Gate (ready to publish?), Release + Readiness Check (audit a release without publishing it). Both modes work on partial implementations: report what is done and what is missing, without assuming the work is finished.
 
@@ -114,7 +114,7 @@ Run or collect only what is relevant and safe, and reuse valid evidence:
 | Build, unit, integration, E2E, regression tests | Project's own commands; record the command and the result |
 | Lint / static analysis / formatting | Project's configured tools |
 | Code review | `diff-review` on the delivery scope for medium+ deliveries or when the project requires review |
-| Security | `security-audit` when the change touches a sensitive surface (auth, permissions, input to SQL/shell/HTML/paths/URLs, uploads, parsing, secrets, integrations) |
+| Security | Invoke the `security-audit` skill once per scope when the change touches a sensitive surface (auth, permissions, input to SQL/shell/HTML/paths/URLs, uploads, parsing, secrets, integrations), even when the change is itself a security fix; your own review does not replace it |
 | UX and accessibility | `web-design-guidelines` when UI changed and UX is in scope; visual checks stay manual (Step 5) |
 | Complexity | No unneeded abstraction, dependency or speculative code; no separate audit |
 | Environment compatibility, dependencies, configuration | Inspect manifests, lockfiles and config changes |
@@ -132,38 +132,9 @@ For each pending item, produce an objective checklist row. It stays `NOT_RUN` (o
 | --- | --- | --- | --- | --- | --- |
 | M1 | Upload firmware to the ESP32 and power the board | LED blinks at 2 Hz | video or measured interval | user | NOT_RUN |
 
-## Step 6: Corporate Mode (tickets)
+## Steps 6-7: Corporate Mode and Release Requirements
 
-Applies when the work is tied to a ticket, formal business requirement or documented acceptance criteria. Run every step:
-
-1. Identify the ticket and the applicable documentation, or record that they are unavailable.
-2. Extract every acceptance criterion verbatim.
-3. Map each criterion to the changes that implement it.
-4. Check each scenario described in the ticket.
-5. Check business rules and their exceptions.
-6. Check impact on existing features (regressions in related screens, reports, integrations).
-7. Identify the evidence the ticket or the process requires (screenshots, logs, scripts, test reports).
-8. Check homologation requirements (environment, who validates, data).
-9. Identify pending approvals and deploy steps, as information only.
-10. Produce the final acceptance checklist.
-
-**Every known acceptance criterion gets an explicit status.** Code existence alone is never evidence of acceptance. A ticket is not ready while any mandatory criterion is not `PASS` (or justified `N/A`).
-
-**Ticket unavailable**: say so, label the result "technical review only, not an acceptance verdict against official criteria", and do not invent the missing criteria. The decision cannot be `GO`.
-
-## Step 7: Release Requirements (Release Readiness only)
-
-On top of Task Readiness for the whole delivery scope, check what the project, ticket or release process actually requires; mark the rest `N/A` with the reason:
-
-- Full delivery scope and integration with other changes in it (conflicts, ordering).
-- Build and the test suites the project requires before delivery.
-- Environment compatibility, migrations and configuration for each target environment.
-- Security and regressions across the delivery, not only the last task.
-- Versioning, changelog and release documentation.
-- Real-hardware, homologation and other real-environment evidence (Step 5).
-- Approvals and external requirements; deployment risks and rollback notes, as information only.
-
-Never report `Release Readiness: GO` without assessing these items.
+When the work is tied to a ticket, formal business requirement or documented acceptance criteria, or the level is Release Readiness, read `references/corporate-and-release.md` before deciding and run its steps. In corporate mode every known acceptance criterion gets an explicit status, and an unavailable ticket means "technical review only" and never `GO`. Never report `Release Readiness: GO` without assessing the release requirements there.
 
 ## Step 8: Decision
 
@@ -213,7 +184,7 @@ Task readiness: <decision> · Release readiness: <decision | not assessed> · Pu
 Decision: <GO | NO-GO | CONDITIONAL>
 ```
 
-A medium Task Readiness (including the router's closing gate) can use the short form. It closes the final answer, after any summary of the work:
+A medium Task Readiness (including the closing gate) can use the short form. It closes the final answer, after any summary of the work:
 
 ```text
 TASK READINESS — Pre-Release Gate
@@ -234,7 +205,7 @@ Write a Markdown report file only when the user asks, or when a long corporate m
 
 ## Handoffs and Loop Prevention
 
-- Invoked by the user or by `coding-skill-router` at the end of a relevant implementation. It may invoke `diff-review`, `security-audit` and `web-design-guidelines` once per scope as evidence steps. Those skills never call back, and this skill never calls the router.
-- This skill never edits files. After an on-demand check, stop; fixing gaps is a new task routed by the router.
+- Invoked by the user, or by the agent at the end of an implementation that adds or changes behavior (the harness Stop hook reminds it once). It may invoke `diff-review`, `security-audit` and `web-design-guidelines` once per scope as evidence steps. Those skills never call back.
+- This skill never edits files. After an on-demand check, stop; fixing gaps is a new task.
 - As the closing gate of an implementation, hand the gaps back to that already-authorized implementation: it fixes what is inside its scope, then asks for one re-check of only what the fixes invalidated. Gaps outside the scope, or still failing after that re-check, are reported, not looped on. The task is not declared complete before the gate's decision.
 - Re-checks never repeat validations that are still valid for the same scope (Step 4 reuse rule).

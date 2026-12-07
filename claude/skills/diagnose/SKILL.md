@@ -1,6 +1,6 @@
 ---
 name: diagnose
-description: Disciplined loop for bugs with unknown cause, intermittent failures and performance regressions - feedback loop, repro, ranked hypotheses, instrument, fix, regression test. Use when the cause is not obvious; PT - "quebra as vezes", "erro intermitente", "ficou lento", "debuga isso". Clear, testable cause - go straight to tdd.
+description: Disciplined loop for bugs with unknown cause, intermittent failures and performance regressions - feedback loop, repro, ranked hypotheses, instrument, fix, regression test. Use when the cause is not obvious; PT - "quebra as vezes", "erro intermitente", "ficou lento", "debuga isso". Clear, testable cause - write the failing test and fix it directly.
 ---
 
 # Diagnose
@@ -142,7 +142,6 @@ Required before declaring done:
 
 ## Handoffs
 
-- Cause turned out clear and testable early on? Drop this loop and switch to `tdd`.
-- Root cause confirmed → the fix and regression test follow the `tdd` workflow (Phase 5 here is its condensed form).
+- Cause turned out clear and testable early on? Drop this loop: write the failing test, then the fix.
+- Root cause confirmed → write the regression test first, then the fix (Phase 5 here is that step).
 - Root cause architectural → recommend `improve-codebase-architecture` after the fix.
-- Done? Return to `coding-skill-router` for the final report format.
