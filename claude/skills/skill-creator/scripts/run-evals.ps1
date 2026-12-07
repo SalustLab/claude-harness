@@ -119,6 +119,15 @@ function New-Fixture($Eval, [string]$Base) {
     $work
 }
 
+# Tree id of the whole work folder (tracked and untracked, honouring excludes) through a throwaway index, so the
+# index the agent sees is never touched.
+function Get-WorkTree([string]$Work, [string]$Base) {
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'; $env:GIT_INDEX_FILE = Join-Path $Base 'snapshot.index'
+    Push-Location $Work
+    try { & git add -A 2>&1 | Out-Null; (& git write-tree 2>$null | Out-String).Trim() }
+    finally { Pop-Location; Remove-Item Env:GIT_INDEX_FILE; $ErrorActionPreference = $old }
+}
+
 function Start-EvalRun($Eval, [int]$Run) {
     $base = Join-Path $tmpRoot ("{0}-{1}" -f $Eval.id, $Run)
     New-Item -ItemType Directory -Force $base | Out-Null
@@ -130,6 +139,7 @@ function Start-EvalRun($Eval, [int]$Run) {
     foreach ($d in Get-ChildItem $SkillsRoot -Directory) { Copy-Item $d.FullName (Join-Path $proj ".claude\skills\$($d.Name)") -Recurse }
     if ($InstructionsFile) { Copy-Item $InstructionsFile (Join-Path $proj 'CLAUDE.md') }
     if ($proj -eq $work) { [IO.File]::AppendAllText((Join-Path $work '.git\info\exclude'), "`n.claude/`nCLAUDE.md`n", $utf8) }
+    $tree0 = if ($Eval.fixture.vcs -eq 'git') { Get-WorkTree $work $base }
     Write-Utf8 (Join-Path $base 'prompt.txt') ([string]$Eval.prompt)
 
     $allow = @('Read', 'Grep', 'Glob', 'Skill', 'Bash(ls:*)', 'Bash(pwd:*)', 'Bash(cd:*)', 'Bash(echo:*)', 'Bash(true:*)')
@@ -150,7 +160,7 @@ function Start-EvalRun($Eval, [int]$Run) {
         "--add-dir `"$proj\.claude`" $settingsArg --allowedTools $allowArgs " +
         "< `"$base\prompt.txt`" > `"$base\out.jsonl`" 2> `"$base\err.txt`""
     $p = Start-Process -FilePath 'cmd.exe' -ArgumentList "/d /s /c `"$line`"" -WorkingDirectory $work -WindowStyle Hidden -PassThru
-    [pscustomobject]@{ Eval = $Eval; Run = $Run; Base = $base; Process = $p; Started = Get-Date }
+    [pscustomobject]@{ Eval = $Eval; Run = $Run; Base = $base; Process = $p; Started = Get-Date; Tree0 = $tree0 }
 }
 
 function Get-Transcript([string]$Base) {
@@ -214,12 +224,12 @@ function Test-EvalRun($Job) {
     if ($t.Late) { [void]$notes.Add("$($t.Late) late notification turn(s) not graded as the answer") }
     # Outcome checks on the work folder: what changed, and hidden acceptance tests the agent never saw.
     $work = Join-Path $Job.Base 'work'; $diffLines = $null
-    if ($Job.Eval.fixture.vcs -eq 'git') {
-        $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    if ($Job.Tree0) {
+        # Changes made by the agent only: the fixture's own uncommitted "change" files are part of Tree0.
+        $tree1 = Get-WorkTree $work $Job.Base; $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
         Push-Location $work
         try {
-            & git add -A 2>&1 | Out-Null
-            $diffLines = 0; foreach ($n in (& git diff --cached --numstat 2>$null)) { $c = $n -split "`t"; if ($c[0] -match '^\d+$') { $diffLines += [int]$c[0] + [int]$c[1] } }
+            $diffLines = 0; foreach ($n in (& git diff --numstat $Job.Tree0 $tree1 2>$null)) { $c = $n -split "`t"; if ($c[0] -match '^\d+$') { $diffLines += [int]$c[0] + [int]$c[1] } }
             if ($x.no_changes -and $diffLines) { [void]$fail.Add("expected no file changes, found $diffLines changed line(s)") }
         } finally { Pop-Location; $ErrorActionPreference = $old }
     }
