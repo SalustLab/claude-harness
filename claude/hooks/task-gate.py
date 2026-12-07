@@ -21,12 +21,15 @@ SHELL_WRITE = re.compile(
     re.IGNORECASE,
 )
 HEREDOC_BODY = re.compile(r"(<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n).*?\n\s*\2\b", re.DOTALL)
+ASSIGNMENT = re.compile(r"(?:^|[;&|\s])([A-Za-z_]\w*)=[\"']?([^\s\"';&|]+)")
 SCRATCH = re.compile(r"/tmp/|\btemp\b|scratchpad|\$TEMP|\$env:TEMP", re.IGNORECASE)
 
 
 def shell_writes(command):
     """True when a shell command likely writes project files (heredoc bodies and temp targets ignored)."""
     command = HEREDOC_BODY.sub(r"\1", command)
+    for name, value in ASSIGNMENT.findall(command):  # S=/tmp/x ... > "$S/f" writes to a temp path
+        command = re.sub(r"\$\{?" + name + r"\b\}?", lambda _: value, command)
     # shortcut: a write is ignored when the rest of its line names a temp path
     return any(not SCRATCH.search(command[m.start():].split("\n")[0]) for m in SHELL_WRITE.finditer(command))
 REASON = (
