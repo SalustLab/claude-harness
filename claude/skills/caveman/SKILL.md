@@ -1,5 +1,6 @@
 ---
 name: caveman
+disable-model-invocation: true
 description: Ultra-compressed communication style (~75% fewer tokens) with full technical accuracy. Levels - lite, full (default), ultra, wenyan-lite/full/ultra. Use when user says "caveman", "less tokens", "be brief", "responde curto", or asks for token efficiency. Communication style ONLY - never counts as an execution skill and never satisfies routing. Do not use for final reusable documentation, formal text, security warnings, or destructive-action confirmations.
 ---
 

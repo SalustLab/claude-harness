@@ -1,5 +1,6 @@
 ---
 name: agent-doctor
+disable-model-invocation: true
 description: Audit the current repository for agent-readiness - doc gaps, context routing, onboarding quality for AI agents - with concrete recommendations. Use when asked to audit agent docs or improve how agents navigate the repo; PT - "audita o repo para agentes", "lacunas de docs", "prepara o repo para IA". Never for runtime bugs or code fixes.
 ---
 
