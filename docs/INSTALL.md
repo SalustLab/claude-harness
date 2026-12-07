@@ -78,6 +78,17 @@ does not authenticate Claude Code, prove tool availability or test model behavio
 Where the host provides a different skill-loading tool, adapt the invocation
 instead of inventing tool names.
 
+## Codex
+
+`python scripts/install.py --user --codex` (then `--apply`, `--check`) installs the
+same skills as native Codex skills in `~/.agents/skills` and writes `claude/CLAUDE.md`
+plus `codex/AGENTS.md` as one managed block in `$CODEX_HOME/AGENTS.md`; text outside
+the block stays. Files of the retired router in the deprecated `$CODEX_HOME/skills`
+are removed with a backup. No hook, MCP or `config.toml` change is made. Codex reads
+`AGENTS.md` from the nearest `project_root_markers` ancestor (default `.git`) down to
+the working directory, so instructions in a parent folder of a non-Git project load
+only when that folder holds a configured marker. Restart Codex and check `/skills`.
+
 ## Ponytail plugin
 
 Ponytail ([DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail),

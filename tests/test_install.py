@@ -93,6 +93,27 @@ class InstallTests(unittest.TestCase):
         backups = list((self.config / ".harness-backups").glob("*/skills/coding-skill-router/SKILL.md"))
         self.assertEqual([b.read_bytes() for b in backups], [b"old router"])
 
+    def test_codex_install_uses_native_paths_and_keeps_local_rules(self):
+        home = Path(self.temp.name) / "home"
+        codex = home / ".codex"
+        old = codex / "skills" / "coding-skill-router" / "SKILL.md"
+        old.parent.mkdir(parents=True)
+        old.write_bytes(b"old entry")
+        (codex / "AGENTS.md").write_bytes("# Minhas regras\n".encode("utf-8"))
+        env = dict(os.environ, USERPROFILE=str(home), HOME=str(home), CODEX_HOME=str(codex))
+        for flag in ("--apply", "--check"):
+            result = subprocess.run([sys.executable, str(SCRIPT), "--user", "--codex", flag], env=env,
+                                    capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        agents = (codex / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertTrue(agents.startswith("# Minhas regras\n"))
+        self.assertIn("## Codex", agents)
+        self.assertEqual(agents.count("claude-harness:start"), 1)
+        self.assertEqual(len(list((home / ".agents" / "skills").glob("*/SKILL.md"))), 16)
+        self.assertFalse(old.exists())
+        self.assertFalse((home / ".agents" / "hooks").exists())
+        self.assertFalse((home / ".agents" / "settings.json").exists())
+
     def test_conflict_aborts_entire_apply(self):
         skill = self.config / "skills" / "zoom-out" / "SKILL.md"
         skill.parent.mkdir(parents=True)
