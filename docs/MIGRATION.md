@@ -8,10 +8,15 @@ Task gate. This version removes the router:
 - Each skill is selected by its own description. Review requests always go
   through `diff-review`, which runs `security-audit` on sensitive surfaces.
 - The closing Task gate is `hooks/task-gate.py`, a `Stop` command hook in your
-  settings. It reads the session transcript, calls no model, and asks once when a
-  turn edited files (Edit/Write or a shell write) and `release-readiness` has not
-  run since.
-- `caveman`, `using-git-worktrees` and `agent-doctor` are manual (`/name`) only.
+  settings. It reads the session transcript (including subagents spawned in the
+  current turn), calls no model, and asks once when a turn edited files
+  (Edit/Write or a heuristic shell write) and `release-readiness` has not run
+  since. It is a best-effort reminder, not an absolute guarantee: edits made via
+  arbitrary Python/Node scripts, formatters/codegen tools, file-mutating Git
+  commands other than `git apply`, or async subagents that finish after the turn
+  stops are not detected.
+- `caveman`, `using-git-worktrees`, `agent-doctor` and `tdd` are manual (`/name`)
+  only (alongside `handoff`).
 - Corporate mode and release requirements of `release-readiness` moved to its
   `references/`, read only for tickets or Release Readiness.
 

@@ -7,6 +7,7 @@ tool after the last release-readiness invocation. The model then runs the gate o
 change added no behavior. Python 3.10+, standard library only. Any error lets the stop through.
 """
 import json
+from pathlib import Path
 import re
 import sys
 
@@ -52,9 +53,39 @@ def is_prompt(entry):
         isinstance(b, dict) and b.get("type") == "tool_result" for b in content)
 
 
-def needs_gate(lines):
-    """True when the current turn edited files after the last release-readiness call."""
+AGENT_ID = re.compile(r"^[\w-]+$")
+
+
+def _subagent_edited(subagents_dir, agent_id):
+    """True when a subagent transcript from this turn used an edit tool or writing shell command."""
+    if not subagents_dir or not AGENT_ID.match(agent_id):
+        return False
+    path = Path(subagents_dir) / f"agent-{agent_id}.jsonl"
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                try:
+                    entry = json.loads(line)
+                except ValueError:
+                    continue
+                if entry.get("type") != "assistant":
+                    continue
+                for block in (entry.get("message") or {}).get("content") or []:
+                    if not isinstance(block, dict) or block.get("type") != "tool_use":
+                        continue
+                    name = block.get("name")
+                    inp = block.get("input") or {}
+                    if name in EDIT_TOOLS or (name in SHELL_TOOLS and shell_writes(str(inp.get("command", "")))):
+                        return True
+    except OSError:
+        return False
+    return False
+
+
+def needs_gate(lines, subagents_dir=None):
+    """True when the current turn edited files (directly or via subagent) after the last release-readiness call."""
     pending = False
+    turn_agents = []
     for line in lines:
         try:
             entry = json.loads(line)
@@ -62,9 +93,15 @@ def needs_gate(lines):
             continue
         if is_prompt(entry):
             pending = False  # a new turn starts; earlier turns were already gated or declined
+            turn_agents.clear()
+            continue
+        if entry.get("type") == "user" and not entry.get("isSidechain"):
+            tur = entry.get("toolUseResult")
+            if isinstance(tur, dict) and isinstance(tur.get("agentId"), str):
+                turn_agents.append(tur["agentId"])
             continue
         if entry.get("type") != "assistant" or entry.get("isSidechain"):
-            continue  # shortcut: edits made inside subagents are not seen; extend if that matters
+            continue
         for block in (entry.get("message") or {}).get("content") or []:
             if not isinstance(block, dict) or block.get("type") != "tool_use":
                 continue
@@ -74,7 +111,10 @@ def needs_gate(lines):
                 pending = True
             elif name == "Skill" and "release-readiness" in str(inp.get("skill", "")):
                 pending = False
-    return pending
+                turn_agents.clear()
+    if pending:
+        return True
+    return any(_subagent_edited(subagents_dir, aid) for aid in dict.fromkeys(turn_agents))
 
 
 def main():
@@ -82,8 +122,10 @@ def main():
         data = json.loads(sys.stdin.buffer.read().decode("utf-8-sig"))
         if data.get("stop_hook_active"):
             return 0  # already continued once because of a Stop hook: never loop
-        with open(data["transcript_path"], encoding="utf-8", errors="replace") as transcript:
-            if needs_gate(transcript):
+        transcript_path = Path(data["transcript_path"])
+        subagents_dir = transcript_path.with_suffix("") / "subagents"
+        with open(transcript_path, encoding="utf-8", errors="replace") as transcript:
+            if needs_gate(transcript, subagents_dir=subagents_dir):
                 print(json.dumps({"decision": "block", "reason": REASON}))
     except Exception:  # a broken gate must never trap the session
         return 0

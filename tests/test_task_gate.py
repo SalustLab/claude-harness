@@ -71,6 +71,28 @@ class NeedsGate(unittest.TestCase):
     def test_namespaced_skill_and_bad_lines(self):
         self.assertFalse(gate.needs_gate(["not json", *lines(prompt(), tool("Edit"), tool("Skill", skill="x:release-readiness"))]))
 
+    def test_subagent_edit_blocks_and_readonly_subagent_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sub_dir = Path(tmp) / "sess" / "subagents"
+            sub_dir.mkdir(parents=True)
+            (sub_dir / "agent-edit1.jsonl").write_text("\n".join(lines(tool("Edit", file_path="a.py"))), encoding="utf-8")
+            (sub_dir / "agent-read1.jsonl").write_text("\n".join(lines(tool("Read", file_path="a.py"))), encoding="utf-8")
+            res_edit = dict(result(), toolUseResult={"agentId": "edit1"})
+            res_read = dict(result(), toolUseResult={"agentId": "read1"})
+            self.assertTrue(gate.needs_gate(lines(prompt(), res_edit), subagents_dir=sub_dir))
+            self.assertFalse(gate.needs_gate(lines(prompt(), res_read), subagents_dir=sub_dir))
+            self.assertFalse(gate.needs_gate(
+                lines(prompt(), res_edit, tool("Skill", skill="release-readiness")), subagents_dir=sub_dir))
+            self.assertFalse(gate.needs_gate(
+                lines(prompt(), res_edit, prompt("next question"), tool("Read")), subagents_dir=sub_dir))
+
+    def test_subagent_invalid_id_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sub_dir = Path(tmp) / "sess" / "subagents"
+            sub_dir.mkdir(parents=True)
+            res_bad = dict(result(), toolUseResult={"agentId": "../escape"})
+            self.assertFalse(gate.needs_gate(lines(prompt(), res_bad), subagents_dir=sub_dir))
+
 
 class Main(unittest.TestCase):
     def run_hook(self, payload):
@@ -89,6 +111,16 @@ class Main(unittest.TestCase):
 
     def test_errors_let_the_stop_through(self):
         self.assertEqual(self.run_hook({"transcript_path": "missing.jsonl"}), "")
+
+    def test_main_detects_subagent_edit_from_transcript_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tpath = Path(tmp) / "abc123.jsonl"
+            sub_dir = Path(tmp) / "abc123" / "subagents"
+            sub_dir.mkdir(parents=True)
+            (sub_dir / "agent-sub42.jsonl").write_text("\n".join(lines(tool("Write", file_path="x.py"))), encoding="utf-8")
+            res = dict(result(), toolUseResult={"agentId": "sub42"})
+            tpath.write_text("\n".join(lines(prompt(), res)), encoding="utf-8")
+            self.assertEqual(json.loads(self.run_hook({"transcript_path": str(tpath)}))["decision"], "block")
 
 
 if __name__ == "__main__":
