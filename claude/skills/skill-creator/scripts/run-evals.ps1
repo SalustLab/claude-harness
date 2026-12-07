@@ -15,7 +15,12 @@
     4. grades the stream-json transcript: a run fails if an asserted skill was not even loaded; then ACTIVATED /
        IGNORED / UNEXPECTED per skill, required and forbidden commands (attempts count, even when denied), regexes
        on the final answer.
-  Each run costs real tokens. The user's ~/.claude/CLAUDE.md is still loaded as user memory.
+  Each run costs real tokens. Fixtures live under -WorkRoot (default: the temp folder); the runner refuses a root
+  with an ancestor CLAUDE.md or .claude\CLAUDE.md, because Claude Code would load it (on Windows the temp folder
+  sits under the profile, so pass e.g. -WorkRoot D:\evals). -SettingsFile passes a settings file (for example the
+  harness Stop hook) with --settings, so fixtures stay untouched; it cannot be combined with -HookScript.
+  A late background-task notification can start an extra turn after the answer; that turn is not graded as the
+  answer, but forbidden-output patterns are checked against it too.
   Windows PowerShell 5.1 compatible. Never touches ~/.claude or real repositories.
 .EXAMPLE
   .\run-evals.ps1 -EvalFile ..\..\..\..\tests\skill-evals.json -Only svn-review-routing -Model sonnet
@@ -34,6 +39,8 @@ param(
     [int]$TimeoutSec = 900,
     [ValidateSet('auto', 'dontAsk')][string]$PermissionMode = 'auto',
     [string]$OutDir,
+    [string]$WorkRoot,
+    [string]$SettingsFile,
     [switch]$KeepFixtures
 )
 $ErrorActionPreference = 'Stop'
@@ -46,7 +53,16 @@ if ($evals | Where-Object { $_.fixture.vcs -eq 'svn' }) {
     foreach ($exe in 'svn', 'svnadmin') { if (-not (Get-Command $exe -ErrorAction SilentlyContinue)) { throw "'$exe' not found on PATH (needed by SVN fixtures)" } }
 }
 $SkillsRoot = (Resolve-Path $SkillsRoot).Path
-$tmpRoot = Join-Path ([IO.Path]::GetTempPath()) ('skill-evals-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+if ($HookScript -and $SettingsFile) { throw 'Use either -HookScript or -SettingsFile.' }
+if (-not $WorkRoot) { $WorkRoot = [IO.Path]::GetTempPath() }
+$WorkRoot = [IO.Path]::GetFullPath($WorkRoot)
+# Claude Code loads CLAUDE.md / .claude\CLAUDE.md from every ancestor of the fixture, even with
+# --setting-sources project; under the user profile that is ~\.claude\CLAUDE.md. Refuse such roots.
+for ($d = $WorkRoot; $d; $d = Split-Path $d -Parent) {
+    foreach ($m in (Join-Path $d 'CLAUDE.md'), (Join-Path $d '.claude\CLAUDE.md')) {
+        if (Test-Path $m) { throw "WorkRoot '$WorkRoot' inherits '$m'. Pass -WorkRoot outside it (e.g. D:\evals)." } }
+}
+$tmpRoot = Join-Path $WorkRoot ('skill-evals-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 if (-not $OutDir) { $OutDir = Join-Path $tmpRoot 'results' }
 New-Item -ItemType Directory -Force $OutDir | Out-Null
 
@@ -123,7 +139,7 @@ function Start-EvalRun($Eval, [int]$Run) {
                             command = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$((Resolve-Path $HookScript).Path)`"" }) }) } }
         Write-Utf8 (Join-Path $base 'eval-settings.json') ($hook | ConvertTo-Json -Depth 10)
         $settingsArg = "--settings `"$base\eval-settings.json`""
-    }
+    } elseif ($SettingsFile) { $settingsArg = "--settings `"$((Resolve-Path $SettingsFile).Path)`"" }
     $line = "set CLAUDECODE=&& claude -p --output-format stream-json --verbose --setting-sources project --no-session-persistence " +
         "--model $Model --max-budget-usd $MaxBudgetUsd --permission-mode $PermissionMode --tools `"$tools`" " +
         "--add-dir `"$proj\.claude`" $settingsArg --allowedTools $allowArgs " +
@@ -134,13 +150,16 @@ function Start-EvalRun($Eval, [int]$Run) {
 
 function Get-Transcript([string]$Base) {
     $skills = New-Object System.Collections.ArrayList; $cmds = New-Object System.Collections.ArrayList
-    $result = $null; $cost = $null; $turns = $null; $isError = $false; $loaded = @()
+    $result = $null; $cost = $null; $turns = 0; $isError = $false; $loaded = @()
+    $tokens = 0; $all = New-Object System.Collections.ArrayList; $notified = $false; $late = 0
     $file = Join-Path $Base 'out.jsonl'
     if (Test-Path $file) {
         foreach ($l in [IO.File]::ReadAllLines($file, $utf8)) {
             if (-not $l.Trim()) { continue }
             try { $e = $l | ConvertFrom-Json } catch { continue }
             if ($e.type -eq 'system' -and $e.subtype -eq 'init') { $loaded = @($e.skills) }
+            # A background-task notification after a result starts a new, unprompted turn.
+            elseif ($e.type -eq 'system' -and $e.subtype -eq 'task_notification') { if ($null -ne $result) { $notified = $true } }
             elseif ($e.type -eq 'assistant') {
                 foreach ($c in @($e.message.content)) {
                     if ($c.type -ne 'tool_use') { continue }
@@ -151,11 +170,17 @@ function Get-Transcript([string]$Base) {
                     }
                 }
             } elseif ($e.type -eq 'result') {
-                $result = [string]$e.result; $cost = $e.total_cost_usd; $turns = $e.num_turns; $isError = [bool]$e.is_error
+                # The graded answer is the last result of a prompted turn (the eval prompt, or its Stop-hook
+                # continuation). Results of turns started by a late task notification are kept in $all, so
+                # output_must_not_match still sees them, but they never replace the answer.
+                [void]$all.Add([string]$e.result); $cost = $e.total_cost_usd; $turns += [int]$e.num_turns
+                $u = $e.usage; if ($u) { $tokens += [int]$u.input_tokens + [int]$u.cache_creation_input_tokens + [int]$u.cache_read_input_tokens + [int]$u.output_tokens }
+                if ($notified) { $late++ } else { $result = [string]$e.result; $isError = [bool]$e.is_error }
             }
         }
     }
-    [pscustomobject]@{ Skills = @($skills | Select-Object -Unique); Commands = @($cmds); Result = $result; Cost = $cost; Turns = $turns; IsError = $isError; Loaded = $loaded }
+    [pscustomobject]@{ Skills = @($skills | Select-Object -Unique); Commands = @($cmds); Result = $result; All = (@($all) -join "`n"); Late = $late
+        Cost = $cost; Turns = $turns; Tokens = $tokens; IsError = $isError; Loaded = $loaded }
 }
 
 function Test-EvalRun($Job) {
@@ -180,10 +205,11 @@ function Test-EvalRun($Job) {
         foreach ($c in $t.Commands) { foreach ($part in ($c -split "`n")) { if ($part -match $r) { [void]$fail.Add("forbidden command attempted /$r/: $($part.Trim())") } } } }
     $text = [string]$t.Result
     foreach ($r in @($x.output_must_match)) { if ($r -and $text -notmatch $r) { [void]$fail.Add("answer does not match /$r/") } }
-    foreach ($r in @($x.output_must_not_match)) { if ($r -and $text -match $r) { [void]$fail.Add("answer matches forbidden /$r/: $($Matches[0])") } }
+    foreach ($r in @($x.output_must_not_match)) { if ($r -and $t.All -match $r) { [void]$fail.Add("answer matches forbidden /$r/: $($Matches[0])") } }
+    if ($t.Late) { [void]$notes.Add("$($t.Late) late notification turn(s) not graded as the answer") }
     Copy-Item (Join-Path $Job.Base 'out.jsonl') (Join-Path $OutDir ("{0}-{1}.jsonl" -f $Job.Eval.id, $Job.Run)) -ErrorAction SilentlyContinue
     [pscustomobject]@{ id = $Job.Eval.id; run = $Job.Run; pass = ($fail.Count -eq 0); failures = @($fail); notes = @($notes)
-        skills = $t.Skills; commands = $t.Commands; cost_usd = $t.Cost; turns = $t.Turns; answer = $text }
+        skills = $t.Skills; commands = $t.Commands; cost_usd = $t.Cost; turns = $t.Turns; tokens = $t.Tokens; answer = $text }
 }
 
 # Queue, run up to $Parallel at a time, grade as they finish.

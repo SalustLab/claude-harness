@@ -44,8 +44,10 @@ is a separate, explicitly scoped task.
   and cost tokens, so they are not part of CI. After changing routing, review or
   readiness skills, run the affected ones with
   `claude/skills/skill-creator/scripts/run-evals.ps1 -EvalFile tests/skill-evals.json
-  -SkillsRoot claude/skills -InstructionsFile claude/CLAUDE.md -Only <ids>`
-  (SVN cases need `svn`/`svnadmin`). The closing Task gate relies on the
+  -SkillsRoot claude/skills -InstructionsFile claude/CLAUDE.md -WorkRoot <folder> -Only <ids>`
+  (SVN cases need `svn`/`svnadmin`). `-WorkRoot` must have no ancestor `CLAUDE.md`
+  (on Windows the temp folder sits under the profile, whose `~/.claude/CLAUDE.md`
+  would leak into every fixture); the runner refuses such a root. The closing Task gate relies on the
   router's `Stop` prompt hook: instruction text alone did not make sonnet or opus
   run it, so keep the hook and re-run `task-auto-*` after changing it.
 - Never import profile snapshots, private references, credentials, local paths,
