@@ -24,7 +24,7 @@ SHELL_WRITE = re.compile(
 HEREDOC_BODY = re.compile(r"(<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n).*?\n\s*\2\b", re.DOTALL)
 ASSIGNMENT = re.compile(r"(?:^|[;&|\s])([A-Za-z_]\w*)=[\"']?([^\s\"';&|]+)")
 SEGMENT_END = re.compile(r"\n|&&|\|\||;|\|")
-SCRATCH = re.compile(r"/tmp/|\btemp\b|scratchpad|\$TEMP|\$env:TEMP", re.IGNORECASE)
+SCRATCH = re.compile(r"/tmp/|\btemp\b|scratchpad|\$TEMP|\$env:TEMP|\bmktemp\b", re.IGNORECASE)
 
 
 def shell_writes(command):

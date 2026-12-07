@@ -60,7 +60,8 @@ class NeedsGate(unittest.TestCase):
         for cmd in ["git status --short; cat src/*.js", "npm test 2>&1", "ls > /dev/null", "node -e \"a=>b\"",
                     "git diff HEAD | head", "[ $a -gt 1 ] && echo ok", "Get-Content a.txt 2>$null",
                     "python - <<'EOF'\nif a > b: print(a)\nEOF", "npm test > /tmp/out.txt", "cp a.js $TEMP/a.js",
-                    'S="C:/x/scratchpad/orig" && mkdir -p "$S/src" && git show HEAD:src/a.js > "$S/src/a.js"']:
+                    'S="C:/x/scratchpad/orig" && mkdir -p "$S/src" && git show HEAD:src/a.js > "$S/src/a.js"',
+                    'T=$(mktemp -d) && mkdir $T/src && git show HEAD:src/a.js > $T/src/a.js && cp test/a.test.js $T/']:
             self.assertFalse(gate.needs_gate(lines(prompt(), tool("Bash", command=cmd))), cmd)
 
     def test_compaction_mid_turn_keeps_pending_edit(self):
