@@ -52,7 +52,8 @@ class NeedsGate(unittest.TestCase):
 
     def test_shell_writes_count_as_edits(self):
         for cmd in ["cat > src/cart.js <<'EOF'\nx\nEOF", "echo hi >> notes.md", "sed -i 's/a/b/' f.js",
-                    "Set-Content a.txt 'x'", "git apply fix.patch", "rm old.js"]:
+                    "Set-Content a.txt 'x'", "git apply fix.patch", "rm old.js",
+                    "mv src/a.py src/b.py && echo temp", "sed --in-place s/a/b/ f.js", "perl -pi -e s/a/b/ f.js"]:
             self.assertTrue(gate.needs_gate(lines(prompt(), tool("Bash", command=cmd))), cmd)
 
     def test_shell_reads_do_not(self):

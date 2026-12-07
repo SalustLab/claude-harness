@@ -26,7 +26,8 @@
   transcript, such as the harness task gate, need the file.
   A late background-task notification can start an extra turn after the answer; that turn is not graded as the
   answer, but forbidden-output patterns are checked against it too.
-  Windows PowerShell 5.1 compatible. Never touches ~/.claude or real repositories.
+  Windows PowerShell 5.1 compatible. Never touches real repositories or the profile's settings, skills or instructions
+  (only the session transcripts noted above).
 .EXAMPLE
   .\run-evals.ps1 -EvalFile ..\..\..\..\tests\skill-evals.json -Only svn-review-routing -Model sonnet
 #>

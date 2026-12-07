@@ -1,6 +1,6 @@
 ---
 name: diagnose
-description: Disciplined loop for bugs with unknown cause, intermittent failures and performance regressions - feedback loop, repro, ranked hypotheses, instrument, fix, regression test. Use when the cause is not obvious; PT - "quebra as vezes", "erro intermitente", "ficou lento", "debuga isso". Clear, testable cause - go straight to tdd.
+description: Disciplined loop for bugs with unknown cause, intermittent failures and performance regressions - feedback loop, repro, ranked hypotheses, instrument, fix, regression test. Use when the cause is not obvious; PT - "quebra as vezes", "erro intermitente", "ficou lento", "debuga isso". Clear, testable cause - write the failing test and fix it directly.
 ---
 
 # Diagnose

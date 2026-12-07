@@ -99,8 +99,10 @@ class InstallTests(unittest.TestCase):
         home = Path(self.temp.name) / "home"
         codex = home / ".codex"
         old = codex / "skills" / "coding-skill-router" / "SKILL.md"
-        old.parent.mkdir(parents=True)
-        old.write_bytes(b"old entry")
+        native = home / ".agents" / "skills" / "coding-skill-router" / "SKILL.md"
+        for path, data in ((old, b"old entry"), (native, b"native entry")):
+            path.parent.mkdir(parents=True)
+            path.write_bytes(data)
         (codex / "AGENTS.md").write_bytes("# Minhas regras\n".encode("utf-8"))
         env = dict(os.environ, USERPROFILE=str(home), HOME=str(home), CODEX_HOME=str(codex))
         for flag in ("--apply", "--check"):
@@ -113,9 +115,23 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(agents.count("claude-harness:start"), 1)
         self.assertEqual(len(list((home / ".agents" / "skills").glob("*/SKILL.md"))), 15)
         self.assertFalse((home / ".agents" / "skills" / "skill-creator").exists())
-        self.assertFalse(old.exists())
+        self.assertFalse(old.exists() or native.exists())
+        self.assertTrue((codex / "skills").is_dir())  # cleanup stops at the retired folder
+        backups = sorted(b.read_bytes() for b in (home / ".agents" / ".harness-backups").rglob("SKILL.md")
+                         if "coding-skill-router" in b.parts)
+        self.assertEqual(backups, [b"native entry", b"old entry"])
         self.assertFalse((home / ".agents" / "hooks").exists())
         self.assertFalse((home / ".agents" / "settings.json").exists())
+
+    def test_unexpected_settings_shape_fails_without_writes(self):
+        self.config.mkdir()
+        local = self.config / "settings.local.json"
+        for text in ('{"hooks": []}', '{"hooks": null}', '{"hooks": {"Stop": {}}}', '{"hooks": {"Stop": ["x"]}}'):
+            local.write_text(text, encoding="utf-8")
+            before = self.snapshot()
+            result = self.run_install("--apply", code=1)
+            self.assertIn("hooks.Stop", result.stderr)
+            self.assertEqual(self.snapshot(), before)
 
     def test_conflict_aborts_entire_apply(self):
         skill = self.config / "skills" / "zoom-out" / "SKILL.md"

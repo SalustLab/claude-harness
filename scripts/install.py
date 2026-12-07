@@ -47,8 +47,12 @@ def settings_content(existing, destination):
         raise ValueError("settings file is not a JSON object")
     hook = {"type": "command", "timeout": 10,
             "command": f'"{Path(sys.executable).as_posix()}" "{(destination / HOOK).as_posix()}"'}
-    stop = settings.setdefault("hooks", {}).setdefault("Stop", [])
-    ours = [e for g in stop for e in g.get("hooks", []) if Path(HOOK).name in str(e.get("command", ""))]
+    hooks = settings.setdefault("hooks", {})
+    stop = hooks.setdefault("Stop", []) if isinstance(hooks, dict) else None
+    if not isinstance(stop, list) or not all(isinstance(g, dict) and isinstance(g.get("hooks", []), list) for g in stop):
+        raise ValueError("settings hooks.Stop is not a list of hook groups; fix it by hand, then rerun")
+    ours = [e for g in stop for e in g.get("hooks", [])
+            if isinstance(e, dict) and str(e.get("command", "")).rstrip('"').endswith(HOOK)]
     if ours:
         ours[0].clear()
         ours[0].update(hook)
@@ -107,7 +111,8 @@ def plan_install(destination, settings_name="settings.json", codex_home=None):
         for folder in RETIRED if root else ():
             for target in sorted(p for p in (root / folder).rglob("*") if p.is_file()):
                 reject_links(target)
-                plan.append((target.relative_to(root), target, target.read_bytes(), None, "REMOVE"))
+                label = target.relative_to(root) if root == destination else Path("codex-home") / target.relative_to(root)
+                plan.append((label, target, target.read_bytes(), None, "REMOVE"))
     if codex_home:
         return plan  # Codex has no harness hook; the closing gate is an instruction there
     target = destination / settings_name
@@ -176,9 +181,11 @@ def apply_plan(destination, plan):
     for _, target, _, after, _ in changed:  # drop folders a retirement left empty
         if after is None:
             for folder in target.parents:
-                if folder == destination or not folder.is_dir() or any(folder.iterdir()):
+                if not folder.is_dir() or any(folder.iterdir()):
                     break
                 folder.rmdir()
+                if folder.as_posix().endswith(RETIRED):  # never climb above the retired folder
+                    break
     return len(changed), backup
 
 
@@ -214,8 +221,9 @@ def main(argv=None):
         settings_name = "settings.json"
         destination = (args.config_dir or Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")).expanduser().absolute()
     try:
-        if destination.resolve().is_relative_to(SOURCE.parent) or SOURCE.parent.is_relative_to(destination.resolve()):
-            raise ValueError("Target must be separate from the harness checkout")
+        for root in filter(None, (destination, codex_home)):
+            if root.resolve().is_relative_to(SOURCE.parent) or SOURCE.parent.is_relative_to(root.resolve()):
+                raise ValueError("Target must be separate from the harness checkout")
         plan = plan_install(destination, settings_name, codex_home)
         print(f"Target: {destination}")
         for relative, _, _, _, action in plan:

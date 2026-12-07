@@ -16,12 +16,13 @@ SHELL_TOOLS = {"Bash", "PowerShell"}
 # cmdlets); a false positive costs one extra "no behavior change" line, a miss skips the gate.
 SHELL_WRITE = re.compile(
     r"(?<![0-9&<>=-])>>?\s*(?!&|\s*/dev/null|\s*\$null|\s*nul\b)[\"']?[\w.~/\\$-]"
-    r"|\bsed\s+(-\w+\s+)*-i|\btee\b|\b(cp|mv|rm|touch|patch)\s|\bgit\s+apply\b"
+    r"|\bsed\s+(-\w+\s+)*(-i|--in-place)|\bperl\s+-\w*i|\btee\b|\b(cp|mv|rm|touch|patch)\s|\bgit\s+apply\b"
     r"|\b(Set-Content|Add-Content|Out-File|New-Item|Copy-Item|Move-Item|Remove-Item)\b",
     re.IGNORECASE,
 )
 HEREDOC_BODY = re.compile(r"(<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n).*?\n\s*\2\b", re.DOTALL)
 ASSIGNMENT = re.compile(r"(?:^|[;&|\s])([A-Za-z_]\w*)=[\"']?([^\s\"';&|]+)")
+SEGMENT_END = re.compile(r"\n|&&|\|\||;|\|")
 SCRATCH = re.compile(r"/tmp/|\btemp\b|scratchpad|\$TEMP|\$env:TEMP", re.IGNORECASE)
 
 
@@ -30,8 +31,8 @@ def shell_writes(command):
     command = HEREDOC_BODY.sub(r"\1", command)
     for name, value in ASSIGNMENT.findall(command):  # S=/tmp/x ... > "$S/f" writes to a temp path
         command = re.sub(r"\$\{?" + name + r"\b\}?", lambda _: value, command)
-    # shortcut: a write is ignored when the rest of its line names a temp path
-    return any(not SCRATCH.search(command[m.start():].split("\n")[0]) for m in SHELL_WRITE.finditer(command))
+    # shortcut: a write is ignored when the rest of its command segment names a temp path
+    return any(not SCRATCH.search(SEGMENT_END.split(command[m.start():], 1)[0]) for m in SHELL_WRITE.finditer(command))
 REASON = (
     "Closing Task gate: this turn edited files and release-readiness has not run since. If the "
     "edits add or change behavior, invoke the release-readiness skill at the Task level before the "

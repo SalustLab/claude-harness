@@ -51,8 +51,10 @@ python scripts/install.py --user --check
 
 For Codex (user scope), add `--codex`: skills go to `~/.agents/skills`, the rules
 to a managed block in `$CODEX_HOME/AGENTS.md` (default `~/.codex`), with the same
-preview, `--apply` and `--check` steps. Codex gets no hook; the closing gate is an
-instruction there.
+preview, `--apply` and `--check` steps. With `--codex`, `--config-dir` sets
+`$CODEX_HOME`. Codex gets fifteen skills (`skill-creator` is Claude-specific eval
+tooling and Codex ships its own) and no hook; the closing gate is an instruction
+there.
 
 Use quoted paths with spaces. On Windows, `py -3` can replace `python`; on
 macOS/Linux the command may be `python3`. `--user` respects `CLAUDE_CONFIG_DIR`;

@@ -41,7 +41,7 @@ is a separate, explicitly scoped task.
 - Run `python -m unittest discover -s tests -p "test_*.py" -v` and
   `python scripts/check.py`. Tests use temporary destinations, never a real
   profile. For companion changes also run `node tests/test-brainstorming.cjs`.
-- Behavioral evals in `tests/skill-evals.json` start real `claude -p` sessions
+- Behavioral evals in `tests/skill-evals.json` and `tests/behavior-evals.json` start real `claude -p` sessions
   and cost tokens, so they are not part of CI. After changing skill descriptions, review or
   readiness skills, run the affected ones with
   `claude/skills/skill-creator/scripts/run-evals.ps1 -EvalFile tests/skill-evals.json
