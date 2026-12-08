@@ -150,8 +150,8 @@ Do not enable marketplace auto-update unless the user asks.
   environment); without it the skill falls back to a manual review.
 - `skill-creator`'s validation and eval scripts need PowerShell (Windows
   PowerShell 5.1 or `pwsh`); evals start real `claude -p` sessions and cost tokens.
-- `web-design-guidelines` fetches the current upstream rules when network access
-  is available and falls back to its bundled snapshot.
+- `web-design-guidelines` reviews against its versioned rules snapshot and never
+  fetches rules at run time; updating the snapshot is a reviewed maintenance step.
 
 Do not weaken permissions, set a paid model, install MCP servers or log in to
 services to make the basic harness work. Those are separate choices for the user.
