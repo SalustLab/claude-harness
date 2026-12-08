@@ -14,6 +14,11 @@ deploy, contact third parties or change production systems.
   to review a change, diff, PR or revision goes through diff-review, even a quick one. Close implementations that add or change behavior with release-readiness
   at the Task level; the harness Stop hook reminds you once when a turn edited files without
   it. Small mechanical edits need no ceremony.
+- For work spanning repositories, branches or environments, establish each
+  repository's role, base branch, target environment and data stores from
+  configuration and recent successful releases, not from names. Separate
+  confirmed facts from assumptions; mapping authorizes no branch switch, deploy
+  or database write.
 - Reuse requirements, decisions and scoped authorization already supplied. Ask
   only about material choices the available evidence cannot resolve. State
   implementation assumptions without presenting them as the user's decisions.

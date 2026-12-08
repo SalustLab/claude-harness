@@ -58,4 +58,4 @@ Keep recommendations specific to the repository. Avoid generic agent advice.
 
 ## Handoffs
 
-- Implementing the recommended docs? That is a new task; `zoom-out` and `grill-with-docs` usually fit.
+- Implementing the recommended docs? That is a new task; `grill-with-docs` fits domain decisions.

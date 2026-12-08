@@ -92,10 +92,10 @@ Side effects happen inline as decisions crystallize:
 
 ## When not to use
 
-- Ordinary feature work or a localized refactor: `zoom-out` plus tests that protect the behavior cover it.
+- Ordinary feature work or a localized refactor: reading the affected code plus tests that protect the behavior cover it.
 - The user wants code, not a structural review: skip.
 
 ## Handoffs
 
-- Implementing a chosen candidate? Use `zoom-out` with this skill, and tests where behavior can be protected.
+- Implementing a chosen candidate is a new task: map its callers first, and add tests where behavior can be protected.
 - `diagnose` hands off here when a bug's root cause is architectural — after the fix, not before.

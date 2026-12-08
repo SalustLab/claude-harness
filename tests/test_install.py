@@ -168,7 +168,7 @@ class InstallTests(unittest.TestCase):
             self.assertEqual(self.snapshot(), before)
 
     def test_conflict_aborts_entire_apply(self):
-        skill = self.config / "skills" / "zoom-out" / "SKILL.md"
+        skill = self.config / "skills" / "diagnose" / "SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_bytes(b"Local customization")
         before = self.snapshot()
@@ -178,7 +178,7 @@ class InstallTests(unittest.TestCase):
 
     def test_force_backs_up_conflicts_and_preserves_outside_managed_block(self):
         self.run_install("--apply")
-        skill = self.config / "skills" / "zoom-out" / "SKILL.md"
+        skill = self.config / "skills" / "diagnose" / "SKILL.md"
         skill.write_bytes(b"Local customization")
         instructions = self.config / "CLAUDE.md"
         customized = b"Before\r\n" + instructions.read_bytes().replace(b"# Development harness", b"# Local edit") + b"After\r\n"
@@ -188,7 +188,7 @@ class InstallTests(unittest.TestCase):
         self.assertTrue(instructions.read_bytes().startswith(b"Before\r\n"))
         self.assertTrue(instructions.read_bytes().endswith(b"After\r\n"))
         backups = self.config / ".harness-backups"
-        self.assertEqual([p.read_bytes() for p in backups.glob("*/skills/zoom-out/SKILL.md")], [b"Local customization"])
+        self.assertEqual([p.read_bytes() for p in backups.glob("*/skills/diagnose/SKILL.md")], [b"Local customization"])
         self.assertEqual([p.read_bytes() for p in backups.glob("*/CLAUDE.md")], [customized])
         self.run_install("--check")
 

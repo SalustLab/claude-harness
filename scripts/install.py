@@ -22,6 +22,7 @@ RETIRED = (  # earlier harness files and folders, removed (with backup) on insta
     "skills/brainstorming/scripts",
     "skills/caveman",
     "skills/tdd",
+    "skills/zoom-out",
     "skills/using-git-worktrees",
 )
 
