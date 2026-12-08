@@ -97,6 +97,9 @@ class InstallTests(unittest.TestCase):
         backups = list((self.config / ".harness-backups").glob("*/skills/coding-skill-router/SKILL.md"))
         self.assertEqual([b.read_bytes() for b in backups], [b"old router"])
 
+    def test_retired_paths_are_not_shipped(self):
+        self.assertEqual([r for r in installer.RETIRED if (installer.SOURCE / r).exists()], [])
+
     def test_retired_single_file_is_removed_and_its_kept_skill_stays(self):
         with patch.object(installer, "RETIRED", ("skills/diagnose/old-helper.sh",)):
             old = self.config / "skills" / "diagnose" / "old-helper.sh"
