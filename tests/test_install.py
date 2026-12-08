@@ -206,7 +206,7 @@ class InstallTests(unittest.TestCase):
             result = subprocess.run([sys.executable, str(SCRIPT), "--user", flag], env=environment,
                                     capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertTrue((target / "skills" / "tdd" / "SKILL.md").is_file())
+        self.assertTrue((target / "skills" / "diagnose" / "SKILL.md").is_file())
 
     def test_linked_destination_is_rejected(self):
         outside = Path(self.temp.name) / "outside"

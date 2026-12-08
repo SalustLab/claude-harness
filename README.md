@@ -73,7 +73,6 @@ for collisions, upgrades, backup recovery, removal and optional tools.
 | Skill | Purpose | Original source |
 |---|---|---|
 | `zoom-out` | Map unfamiliar code, callers and data flow before editing. | [Matt Pocock](https://github.com/mattpocock/skills/blob/ab45d5e6e1733b7ae27a0795f2a86418c2d451a0/zoom-out/SKILL.md) |
-| `tdd` | Manual `/tdd`: test observable behavior in small RED/GREEN slices. | [Matt Pocock](https://github.com/mattpocock/skills/tree/main/skills/engineering/tdd) |
 | `diagnose` | Reproduce, minimise and investigate an unclear bug. | [Matt Pocock: diagnosing-bugs](https://github.com/mattpocock/skills/tree/main/skills/engineering/diagnosing-bugs) |
 | `brainstorming` | Resolve open product/design choices without reopening settled requirements. | [obra/superpowers](https://github.com/obra/superpowers/tree/main/skills/brainstorming) |
 | `grill-with-docs` | Stress-test domain decisions and maintain glossaries/ADRs when useful. | [Matt Pocock](https://github.com/mattpocock/skills/tree/main/skills/engineering/grill-with-docs) |
@@ -120,7 +119,7 @@ They are recommendations only: the installer never adds or configures them.
 
 | MCP | Use it for | Pairs with |
 |---|---|---|
-| [Context7](https://github.com/upstash/context7) | Current, version-specific documentation for libraries, frameworks, SDKs and CLIs, so decisions do not rely on stale training data. | `tdd`, `diagnose`, `brainstorming`, `zoom-out`, `security-audit` and `diff-review` whenever a change depends on external framework or library behavior. |
+| [Context7](https://github.com/upstash/context7) | Current, version-specific documentation for libraries, frameworks, SDKs and CLIs, so decisions do not rely on stale training data. | `diagnose`, `brainstorming`, `zoom-out`, `security-audit` and `diff-review` whenever a change depends on external framework or library behavior. |
 | [REA](https://github.com/morluto/rea) | Reverse engineering of native binaries, managed assemblies, Android/Apple apps, web bundles and runtimes, with evidence attached to each result. | `zoom-out` and `diagnose` when the source is missing or incomplete, `security-audit` for compiled dependencies, `skill-scanner` for bundled binaries or minified scripts. |
 
 ```sh

@@ -10,15 +10,20 @@ deploy, contact third parties or change production systems.
   Read `GLOSSARY.md` / `GLOSSARY-MAP.md` or existing context docs when present;
   preserve the project's document names and purposes.
 - Use the installed skills when their description fits the task: diagnose for
-  unclear bugs, security-audit for sensitive surfaces. Behavior changes and bug fixes
-  come with tests that fail without the change (`/tdd` gives the full RED/GREEN
-  workflow when the user asks for it). Any request
+  unclear bugs, security-audit for sensitive surfaces. Any request
   to review a change, diff, PR or revision goes through diff-review, even a quick one. Close implementations that add or change behavior with release-readiness
   at the Task level; the harness Stop hook reminds you once when a turn edited files without
   it. Small mechanical edits need no ceremony.
 - Reuse requirements, decisions and scoped authorization already supplied. Ask
   only about material choices the available evidence cannot resolve. State
   implementation assumptions without presenting them as the user's decisions.
+- Behavior changes and bug fixes come with tests that fail without the change:
+  test first when the behavior is specified up front, and a regression test
+  before every bug fix. Test observable behavior through public interfaces.
+  Expected values come from the spec, a worked example or a known-good literal,
+  never recomputed with the production logic. Prefer real internal
+  collaborators; substitute only external boundaries (network, time,
+  randomness, third-party services, production data).
 - Prefer existing code, standard libraries and native platform features. Make
   the smallest change that satisfies the requested behavior. Do not add
   speculative abstractions, dependencies or unrelated refactors.
