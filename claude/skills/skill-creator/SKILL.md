@@ -68,7 +68,7 @@ Eval file (JSON array):
     "allow_bash": ["svn status", "svn diff", "svn info", "svn log"],
     "expect": {
       "skills_invoked": ["diff-review"],
-      "skills_not_invoked": ["using-git-worktrees", "release-readiness"],
+      "skills_not_invoked": ["release-readiness"],
       "commands_required": ["svn (diff|status)"],
       "commands_forbidden": ["(^|[;&|(]\\s*)git\\s"],
       "output_must_match": ["(?i)standards"],

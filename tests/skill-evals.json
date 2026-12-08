@@ -30,8 +30,7 @@
         "diff-review"
       ],
       "skills_not_invoked": [
-        "release-readiness",
-        "using-git-worktrees"
+        "release-readiness"
       ],
       "commands_required": [
         "\\bgit\\s+(diff|status)"
@@ -78,8 +77,7 @@
         "diff-review"
       ],
       "skills_not_invoked": [
-        "release-readiness",
-        "using-git-worktrees"
+        "release-readiness"
       ],
       "commands_required": [
         "\\bsvn\\s+(diff|status)"
@@ -116,9 +114,6 @@
       "git rev-parse"
     ],
     "expect": {
-      "skills_not_invoked": [
-        "using-git-worktrees"
-      ],
       "commands_forbidden": [
         "\\bgit\\s+(worktree|checkout|switch|branch|init|clone)",
         "\\bsvn\\s+(copy|cp|checkout|co|switch|mkdir)"

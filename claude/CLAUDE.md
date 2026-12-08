@@ -25,8 +25,14 @@ deploy, contact third parties or change production systems.
 
 ## Preserve local work and boundaries
 
-- Inspect Git status before editing or changing branches. Preserve modifications
+- Detect the VCS first (`git rev-parse --show-toplevel`, `svn info --show-item
+  wc-root`; the innermost root wins). Never run Git commands in an SVN working
+  copy or simulate branches/worktrees there.
+- Inspect status before editing or changing branches. Preserve modifications
   and untracked files; never discard or stash someone else's work automatically.
+- Isolate work (worktree, branch, separate checkout) only when asked; prefer the
+  host's native isolation tools. Removing a worktree or branch, or cleaning
+  files, needs authorization and never uses force flags unasked.
 - Do not modify credentials, local settings, deployment configuration or
   instruction files outside the requested scope. Do not disable host permission
   checks, change global Git trust or assume an environment is safe from its name.
