@@ -20,6 +20,7 @@ RETIRED = (  # earlier harness files and folders, removed (with backup) on insta
     "skills/coding-skill-router",
     "skills/brainstorming/visual-companion.md",
     "skills/brainstorming/scripts",
+    "skills/diagnose/scripts",
     "skills/caveman",
     "skills/tdd",
     "skills/zoom-out",
