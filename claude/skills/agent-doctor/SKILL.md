@@ -1,60 +1,66 @@
 ---
 name: agent-doctor
 disable-model-invocation: true
-description: Audit the current repository for agent-readiness - doc gaps, context routing, onboarding quality for AI agents - with concrete recommendations. Use when asked to audit agent docs or improve how agents navigate the repo; PT - "audita o repo para agentes", "lacunas de docs", "prepara o repo para IA". Never for runtime bugs or code fixes.
+description: Audit a repository's agent instructions for context hygiene - obsolete, conflicting, redundant or code-inferable rules, and missing non-inferable facts - and recommend what to delete, merge or keep. Use when asked to audit or slim agent docs; PT - "audita as instrucoes dos agentes", "limpa o AGENTS.md", "o CLAUDE.md esta inchado". Never for runtime bugs or code fixes.
 ---
 
 # Agent Doctor
 
-Audit the current repository for agent-readiness and recommend concrete improvements.
+Audit the instructions agents load in this repository. The default outcome is
+**less** text: every always-loaded line costs context on every task, so a rule
+must earn its place.
 
-## Workflow
+## 1. Find what loads
 
-1. Inspect the repo shape.
-   - Find root agent docs: `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `.windsurfrules`.
-   - Find context docs: `GLOSSARY.md`, `GLOSSARY-MAP.md`, `CONTEXT.md`, `CONTEXT-MAP.md`, nested glossaries/context docs and `AGENTS.md`.
-   - Find agent support docs: `docs/agents/**`, `docs/adr/**`, architecture docs, onboarding docs.
-   - Determine whether the repo has one global domain context or multiple contexts, such as a monorepo with separate frontend/backend, app/package, or bounded-domain areas.
-   - Find setup paths: bootstrap scripts, package scripts, setup docs, devcontainer files.
-   - Find issue tracker hints: Linear, GitHub Issues, Jira, ClickUp, labels, PR conventions.
+Search the repository (not the user's profile unless asked) for:
 
-2. Read relevant docs.
-   - Start with the root agent doc.
-   - If `CONTEXT-MAP.md` exists, read it before individual context files.
-   - Read only context files relevant to the repo structure or requested area.
-   - Prefer nearby docs over broad repository-wide reading.
+- **Current formats:** `AGENTS.md` (root and nested), `CLAUDE.md`, `CLAUDE.local.md`,
+  `.claude/CLAUDE.md`, `.claude/rules/*.md`, `GEMINI.md`,
+  `.github/copilot-instructions.md`, `.github/instructions/*.instructions.md`,
+  `.cursor/rules/*`, and skill folders (`.claude/skills/`, `.agents/skills/`).
+- **Legacy formats:** `.cursorrules`, `.windsurfrules`, `.clinerules`. Report
+  them only as migration candidates; never recommend creating them.
+- **Context docs:** `GLOSSARY.md` / `GLOSSARY-MAP.md`, `CONTEXT.md` /
+  `CONTEXT-MAP.md`, ADRs. Keep their names and purposes.
 
-3. Diagnose gaps.
-   - Separate missing information from unclear or duplicated information.
-   - Treat stale or conflicting instructions as higher risk than missing optional docs.
-   - Check whether agents can quickly answer: "Which domain context and ADRs should I read before editing this area?"
+Note which files load always, which load per directory or path, and which tool
+reads which file. Duplicated text across `AGENTS.md`, `CLAUDE.md` and
+`GEMINI.md` usually belongs in one file that the others import or point to.
 
-4. Recommend changes.
-   Group findings by impact:
-   - `High`: an agent is likely to make wrong code changes without this.
-   - `Medium`: an agent will waste time or need repeated user guidance.
-   - `Low`: cleanup, consistency, or maintainability.
-   - When domain routing is missing or unclear, recommend a `domain.md`-style document, preferably at `docs/agents/domain.md` unless the repo already has an equivalent location.
-   - The domain doc should tell agents whether to use one global `CONTEXT.md` or multiple local context files, where those files live, and which `docs/adr/**` records are relevant to each domain.
+## 2. Classify each rule
 
-5. Offer implementation.
-   - Do not edit files unless the user asks.
-   - If asked to implement, keep changes small and repo-specific.
-   - Prefer improving existing docs over adding new files.
-   - Add new files only when they create a clearer routing structure.
+| Class | Test | Recommendation |
+|---|---|---|
+| Obsolete | Names a file, command, tool, path or version that no longer exists | Delete |
+| Conflicting | Contradicts another instruction file, the code or the build | Resolve to one; ask only if the code cannot decide |
+| Redundant | Repeats another file, or describes default agent behavior ("write clean code", "read before editing") | Delete or keep in one place |
+| Inferable | The agent can learn it from the code, `package.json`, project files or tooling config in one read | Delete |
+| Bureaucracy | Required documents, announcements or ceremonies with no consumer | Delete |
+| Keep | Commands that are not obvious, hard restrictions, domain decisions, environment and deployment facts, known traps | Keep, shortened |
 
-## Output Format
+Stale or conflicting rules are higher risk than missing ones. Check claims
+against the repository before classifying: open the referenced paths, run
+`--help` of named scripts where safe.
 
-Return:
+## 3. Look for real gaps
 
-1. Current state
-2. Gaps by priority
-3. Recommended file changes
-4. Domain context routing recommendation
-5. Suggested setup or bootstrap changes
-6. Open questions, only where repo conventions are ambiguous
+Recommend an addition only when an agent would otherwise make a wrong change or
+need repeated user guidance: a command that differs from the default, a
+safety restriction, a domain rule the code does not show, a trap someone already
+hit. Prefer adding a line to an existing file over a new file. Do not recommend
+routing documents, maps or indexes by default; suggest one only when the
+repository has several contexts an agent demonstrably confuses.
 
-Keep recommendations specific to the repository. Avoid generic agent advice.
+## 4. Report
+
+1. Current state: files found, which load when, approximate size.
+2. Findings by class, each with `path:line`, the evidence and the recommendation.
+3. Net effect: lines or sections to delete, merge and keep.
+4. Open questions, only where the repository cannot answer.
+
+Do not edit files unless the user asks. When implementing, keep changes small,
+preserve the project's file names, and never delete a rule whose reason you
+cannot verify; list it as a question instead.
 
 ## Handoffs
 
