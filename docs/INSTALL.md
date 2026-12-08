@@ -146,7 +146,6 @@ Do not enable marketplace auto-update unless the user asks.
   configured by this package.
 - A simplicity plugin can complement the built-in minimal-change guidance.
   Nothing in the harness assumes one is installed or active.
-- `caveman` is an optional style, not an execution workflow.
 - `skill-scanner`'s automated scan needs PyYAML (via `uv` or a throwaway virtual
   environment); without it the skill falls back to a manual review.
 - `skill-creator`'s validation and eval scripts need PowerShell (Windows

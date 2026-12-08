@@ -52,8 +52,7 @@ them authorizes commit, push, merge, deploy or ticket updates.
 
 Use clear, concise prose in the user's language. Preserve exact code, commands,
 identifiers, numbers, units, restrictions and error strings. Give brief progress
-updates during substantial work. `caveman` is optional communication style,
-activated only when requested; use normal prose for persisted text and questions.
+updates during substantial work.
 
 The `ponytail` plugin is a recommended part of the harness: when installed, its
 simplicity ladder applies to all code work. It never replaces an execution workflow.
