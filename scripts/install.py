@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Preview, install or check the harness. Python 3.10+, standard library only."""
 import argparse
+import hashlib
 from datetime import datetime, timezone
 import json
 import os
@@ -16,16 +17,10 @@ NON_CLAUDE_SKIP = {"skill-creator"}  # Claude-specific eval tooling; other runti
 START = b"<!-- claude-harness:start -->"
 END = b"<!-- claude-harness:end -->"
 HOOK = "hooks/task-gate.py"
-RETIRED = (  # earlier harness files and folders, removed (with backup) on install
-    "skills/coding-skill-router",
-    "skills/brainstorming/visual-companion.md",
-    "skills/brainstorming/scripts",
-    "skills/diagnose/scripts",
-    "skills/caveman",
-    "skills/tdd",
-    "skills/zoom-out",
-    "skills/using-git-worktrees",
-)
+RETIRED = ("skills/coding-skill-router",)  # earlier harness folder, removed (with backup) on install
+# Files of later retired components, with the sha256 of every version the harness shipped. Only exact
+# matches are removed; a changed file is a CONFLICT and files the harness never shipped are left alone.
+SHIPPED = json.loads((Path(__file__).with_name("retired.json")).read_text(encoding="utf-8"))
 
 
 def reject_links(path):
@@ -127,6 +122,13 @@ def plan_install(destination, settings_name="settings.json", rules_home=None,
                 reject_links(target)
                 label = target.relative_to(root) if root == destination else Path(home_label) / target.relative_to(root)
                 plan.append((label, target, target.read_bytes(), None, "REMOVE"))
+    for relative, versions in SHIPPED.items():
+        target = destination / relative
+        reject_links(target)
+        if target.is_file():
+            data = target.read_bytes()
+            action = "REMOVE" if hashlib.sha256(data).hexdigest() in versions else "CONFLICT"
+            plan.append((Path(relative), target, data, None, action))
     if rules_home:
         return plan  # Codex/Gemini have no harness hook; the closing gate is an instruction there
     target = destination / settings_name
@@ -198,7 +200,7 @@ def apply_plan(destination, plan):
                 if not folder.is_dir() or any(folder.iterdir()):
                     break
                 folder.rmdir()
-                if folder.as_posix().endswith(RETIRED):  # never climb above the retired folder
+                if folder.parent.name == "skills":  # never climb above the retired skill folder
                     break
     return len(changed), backup
 

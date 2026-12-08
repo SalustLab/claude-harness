@@ -1,0 +1,58 @@
+{
+ "skills/brainstorming/scripts/frame-template.html": [
+  "6a8a4e58bd6a44b904e2e3c57de774481d909204597e1498de53f1b2fecc4c4e"
+ ],
+ "skills/brainstorming/scripts/helper.js": [
+  "43c6d69954a46ec34a2a262bcc62a9a7e83e839c739f199cb72646d397c686e3"
+ ],
+ "skills/brainstorming/scripts/server.cjs": [
+  "763abf96510e0b892a1141397b31aa82ef900cf87ed34dde94bc8782baf4a7ca"
+ ],
+ "skills/brainstorming/scripts/start-server.sh": [
+  "314dd68dc00e8dd94c7491aca8a5f004c7fddffc161e2b07482f29f48d13659a"
+ ],
+ "skills/brainstorming/scripts/stop-server.sh": [
+  "0b5ccbbd57f62d3ed88993f7940b5ee0e5c0fc9b21c550c623da4f6292e47daf"
+ ],
+ "skills/brainstorming/visual-companion.md": [
+  "60cbad29b9dd7eaf08da020e301c498a72230b2e13c1813fa967a135ffcc1d71"
+ ],
+ "skills/caveman/LICENSE": [
+  "50e6751797c50dedd75ef1b8a0d9e42f5f8472e9fbce91f34718e9f97b0c780a"
+ ],
+ "skills/caveman/SKILL.md": [
+  "58eabceb267b478545496a6fbf2ff52af01f77db1b6cd0c35aee5647ea17cd1c",
+  "5b7f6fea5f745068bd3ba823073a331a072767c5282975c0089cef6db7cf31b4",
+  "82349c44b4b7ba1a48060cf68f7828d844a749c3895e6534807439fe1b827df1"
+ ],
+ "skills/diagnose/scripts/hitl-loop.template.sh": [
+  "c6a723fa85be8517dc29f04ba2297a0ee49404155f5c00ca1fce97f0bd89cf90"
+ ],
+ "skills/tdd/LICENSE": [
+  "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5"
+ ],
+ "skills/tdd/SKILL.md": [
+  "ca07b49bd87d0e5ac38f0d59dae90a3e540d2995b159726a5f1c434b78de832e",
+  "d29ce7bf2f019f97a655d6b7c62a9cc73e6eafa427c89df7807b750a852853bc"
+ ],
+ "skills/tdd/references/test-quality.md": [
+  "c01207f1d1781993f304488e77c0a3e80abfb1ab90f8442c5d4c0b2473d19935"
+ ],
+ "skills/using-git-worktrees/LICENSE": [
+  "a37e0e9697144819e1d965176ac4ae5bc3fa02d11e7812036bbcadf6dafe2400"
+ ],
+ "skills/using-git-worktrees/SKILL.md": [
+  "0913f84aebeb3518f61f37a5f0b0fddde21b74fa575e3ab2ed331c7dd1f6b97f",
+  "1bbd69f6bc7c28facb0eb69630e5e100c4f96532a38a225594c9e331ee7bafe0",
+  "7654732607de1cb4b5877f8c4b9c4b12fe5e28ae85ffa61ce4ba06ac62e5cc88",
+  "f7e58db1bf5528d5fc0d6307d5af973ad0e6bd8cd691c128064348dd7855e87a"
+ ],
+ "skills/zoom-out/LICENSE": [
+  "0e7ac423bf2c6e223b7c5b156f8cf72da49d748e56a1641402c31f22ad07dbb5"
+ ],
+ "skills/zoom-out/SKILL.md": [
+  "290f4437dc591f1e6752a4a81fd98b91121d9ee766b4fba20cfb21eea437e78e",
+  "75e96454399472a18c625e764603a381a06faee525f22e6700b40818345849f6",
+  "f30012a080c00b0c6f361c4455acc04ca088adeeadff5fca5562d35a82b0bb30"
+ ]
+}

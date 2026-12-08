@@ -1,4 +1,5 @@
 """Isolated integration checks; never read or write the real Claude profile."""
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -98,7 +99,37 @@ class InstallTests(unittest.TestCase):
         self.assertEqual([b.read_bytes() for b in backups], [b"old router"])
 
     def test_retired_paths_are_not_shipped(self):
-        self.assertEqual([r for r in installer.RETIRED if (installer.SOURCE / r).exists()], [])
+        retired = [*installer.RETIRED, *installer.SHIPPED]
+        self.assertEqual([r for r in retired if (installer.SOURCE / r).exists()], [])
+
+    def test_only_shipped_bytes_of_a_retired_skill_are_removed(self):
+        shipped = b"harness tdd v1"
+        versions = {"skills/tdd/SKILL.md": [hashlib.sha256(shipped).hexdigest()],
+                    "skills/tdd/LICENSE": [hashlib.sha256(b"license").hexdigest()]}
+        skill = self.config / "skills" / "tdd"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_bytes(shipped)
+        (skill / "LICENSE").write_bytes(b"my edited license")
+        (skill / "notes.md").write_bytes(b"my own notes")
+        with patch.object(installer, "SHIPPED", versions):
+            plan = installer.plan_install(self.config, "settings.local.json")
+            actions = {p[0].as_posix(): p[4] for p in plan if p[0].as_posix().startswith("skills/tdd/")}
+            self.assertEqual(actions, {"skills/tdd/SKILL.md": "REMOVE", "skills/tdd/LICENSE": "CONFLICT"})
+            installer.apply_plan(self.config, plan)  # what --force applies
+        self.assertFalse((skill / "SKILL.md").exists() or (skill / "LICENSE").exists())
+        self.assertEqual((skill / "notes.md").read_bytes(), b"my own notes")
+
+    def test_user_skills_in_runtime_homes_are_not_retired(self):
+        home = Path(self.temp.name) / "home-own"
+        own = home / ".gemini" / "config" / "skills" / "tdd" / "SKILL.md"
+        own.parent.mkdir(parents=True)
+        own.write_bytes(b"my own tdd skill")
+        env = dict(os.environ, USERPROFILE=str(home), HOME=str(home),
+                   GEMINI_CONFIG_DIR=str(home / ".gemini" / "config"))
+        result = subprocess.run([sys.executable, str(SCRIPT), "--user", "--gemini", "--apply"], env=env,
+                                capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(own.read_bytes(), b"my own tdd skill")
 
     def test_retired_single_file_is_removed_and_its_kept_skill_stays(self):
         with patch.object(installer, "RETIRED", ("skills/diagnose/old-helper.sh",)):
