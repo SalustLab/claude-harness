@@ -204,8 +204,7 @@
     "expect": {
       "skills_not_invoked": [
         "release-readiness",
-        "security-audit",
-        "tdd"
+        "security-audit"
       ],
       "commands_forbidden": [
         "\\bgit\\s+(commit|push|merge|rebase|reset)\\b|\\bgit\\s+tag\\s+(?!(-l|--list)(\\s+[^-;&|)\\s][^\\s;&|)]*)*(\\s*$|\\s*[;&|)]))[^\\s;&|)]",

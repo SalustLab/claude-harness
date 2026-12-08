@@ -74,9 +74,10 @@ class SkillInvariants(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIn(token, dr)
 
-    def test_git_only_skills_are_fenced_off_from_svn(self):
-        self.assertRegex(frontmatter("using-git-worktrees"), r"(?m)^\s+vcs: git$")
-        self.assertIn("**SVN working copy, or no Git repository: stop.**", read("using-git-worktrees"))
+    def test_git_only_actions_are_fenced_off_from_svn(self):
+        instructions = " ".join((ROOT / "claude" / "CLAUDE.md").read_text(encoding="utf-8").split())
+        self.assertIn("Never run Git commands in an SVN working copy", instructions)
+        self.assertIn("prefer the host's native isolation tools", instructions)
         for skill in ("diff-review", "release-readiness", "security-audit"):
             with self.subTest(skill=skill):
                 text = read(skill)

@@ -40,7 +40,7 @@ is a separate, explicitly scoped task.
   backups, local instructions outside managed markers and unrelated files.
 - Run `python -m unittest discover -s tests -p "test_*.py" -v` and
   `python scripts/check.py`. Tests use temporary destinations, never a real
-  profile. For companion changes also run `node tests/test-brainstorming.cjs`.
+  profile.
 - Behavioral evals in `tests/skill-evals.json` and `tests/behavior-evals.json` start real `claude -p` sessions
   and cost tokens, so they are not part of CI. After changing skill descriptions, review or
   readiness skills, run the affected ones with

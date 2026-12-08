@@ -1,4 +1,4 @@
-> Modified for this harness on 2026-11-11: replaced a literal zero-width space with visible notation, so the distribution secret scan and hidden-character checks pass. Meaning unchanged; see docs/SKILL-UPDATES.md.
+> Modified for this harness on 2026-11-11: replaced a literal zero-width space with visible notation, so the distribution secret scan and hidden-character checks pass. Meaning unchanged.
 
 # Prompt Injection Patterns
 

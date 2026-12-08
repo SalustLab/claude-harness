@@ -1,4 +1,4 @@
-> Modified for this harness on 2026-11-11: shortened the example API key in a URL, so the distribution secret scan and hidden-character checks pass. Meaning unchanged; see docs/SKILL-UPDATES.md.
+> Modified for this harness on 2026-11-11: shortened the example API key in a URL, so the distribution secret scan and hidden-character checks pass. Meaning unchanged.
 
 # API Security Reference
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Preview, install or check the harness. Python 3.10+, standard library only."""
 import argparse
+import hashlib
 from datetime import datetime, timezone
 import json
 import os
@@ -16,7 +17,10 @@ NON_CLAUDE_SKIP = {"skill-creator"}  # Claude-specific eval tooling; other runti
 START = b"<!-- claude-harness:start -->"
 END = b"<!-- claude-harness:end -->"
 HOOK = "hooks/task-gate.py"
-RETIRED = ("skills/coding-skill-router",)  # earlier harness files, removed (with backup) on install
+RETIRED = ("skills/coding-skill-router",)  # earlier harness folder, removed (with backup) on install
+# Files of later retired components, with the sha256 of every version the harness shipped. Only exact
+# matches are removed; a changed file is a CONFLICT and files the harness never shipped are left alone.
+SHIPPED = json.loads((Path(__file__).with_name("retired.json")).read_text(encoding="utf-8"))
 
 
 def reject_links(path):
@@ -112,11 +116,19 @@ def plan_install(destination, settings_name="settings.json", rules_home=None,
             action = "CONFLICT"
         plan.append((relative, target, before, after, action))
     for root in (destination, rules_home):
-        for folder in RETIRED if root else ():
-            for target in sorted(p for p in (root / folder).rglob("*") if p.is_file()):
+        for retired in RETIRED if root else ():
+            path = root / retired
+            for target in [path] if path.is_file() else sorted(p for p in path.rglob("*") if p.is_file()):
                 reject_links(target)
                 label = target.relative_to(root) if root == destination else Path(home_label) / target.relative_to(root)
                 plan.append((label, target, target.read_bytes(), None, "REMOVE"))
+    for relative, versions in SHIPPED.items():
+        target = destination / relative
+        reject_links(target)
+        if target.is_file():
+            data = target.read_bytes()
+            action = "REMOVE" if hashlib.sha256(data).hexdigest() in versions else "CONFLICT"
+            plan.append((Path(relative), target, data, None, action))
     if rules_home:
         return plan  # Codex/Gemini have no harness hook; the closing gate is an instruction there
     target = destination / settings_name
@@ -188,7 +200,7 @@ def apply_plan(destination, plan):
                 if not folder.is_dir() or any(folder.iterdir()):
                     break
                 folder.rmdir()
-                if folder.as_posix().endswith(RETIRED):  # never climb above the retired folder
+                if folder.parent.name == "skills":  # never climb above the retired skill folder
                     break
     return len(changed), backup
 
@@ -203,7 +215,7 @@ def main(argv=None):
     runtime.add_argument("--codex", action="store_true",
                          help="Install for Codex instead (user scope): skills in ~/.agents/skills, rules in $CODEX_HOME/AGENTS.md")
     runtime.add_argument("--gemini", action="store_true",
-                         help="Install for Gemini / Antigravity instead (user scope): skills in ~/.agents/skills, rules in $GEMINI_CONFIG_DIR/GEMINI.md")
+                         help="Install for Gemini / Antigravity instead (user scope): skills in ~/.agents/skills, rules in $GEMINI_CONFIG_DIR/GEMINI.md (default ~/.gemini/config, Antigravity; use --config-dir ~/.gemini for Gemini CLI)")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true", help="Write the displayed plan")
     mode.add_argument("--check", action="store_true", help="Read-only verification; exit 1 if files differ")

@@ -11,7 +11,7 @@ actual environment and project requirements. Do not infer tracker names,
 deployment flow, database access or permissions from this package.
 
 The installer adds a managed block to the destination's `.claude/CLAUDE.md` (or
-user-config `CLAUDE.md`), copies sixteen skill directories including licenses
+user-config `CLAUDE.md`), copies twelve skill directories including licenses
 and the `hooks/task-gate.py` Stop hook, and merges one hook entry into
 `settings.json` (user scope) or `settings.local.json` (project scope). The entry
 uses absolute paths to the installing Python and the hook; rerun the installer
@@ -32,7 +32,7 @@ The output reports paths and actions, not file contents or credentials:
 - `ADD`: a missing file.
 - `APPEND`: add the managed instruction block without changing existing bytes.
 - `MERGE`: update the harness `Stop` hook entry inside `settings.json` / `settings.local.json` while preserving other keys.
-- `REMOVE`: remove a retired harness file (backed up first).
+- `REMOVE`: remove a retired harness file that still holds bytes the harness shipped (backed up first); a changed retired file is a `CONFLICT`, and files the harness never shipped are left alone.
 - `CONFLICT`: an existing skill file or managed instruction block differs.
 - `SAME`: already installed; counted in the summary.
 
@@ -74,7 +74,7 @@ and any customizations. Recover earlier same-named skills from the backups.
 
 ## Runtime verification
 
-Restart Claude Code and run `/skills`. Check the sixteen names, then try a small
+Restart Claude Code and run `/skills`. Check the twelve names, then try a small
 read-only request to map part of your project. `--check` proves files match; it
 does not authenticate Claude Code, prove tool availability or test model behavior.
 Where the host provides a different skill-loading tool, adapt the invocation
@@ -87,20 +87,29 @@ skills (except the Claude-specific `skill-creator`; Codex has its own) as native
 Codex skills in `~/.agents/skills` and writes `claude/CLAUDE.md`
 plus `codex/AGENTS.md` as one managed block in `$CODEX_HOME/AGENTS.md`; text outside
 the block stays. Files of the retired router in the deprecated `$CODEX_HOME/skills`
-are removed with a backup. No hook, MCP or `config.toml` change is made. Codex reads
+are removed with a backup. No hook, MCP or `config.toml` change is made; the
+closing gate is an instruction there (Codex supports Stop hooks, but runs showed
+the instruction suffices, see [EVIDENCE.md](EVIDENCE.md)). Codex reads
 `AGENTS.md` from the nearest `project_root_markers` ancestor (default `.git`) down to
 the working directory, so instructions in a parent folder of a non-Git project load
 only when that folder holds a configured marker. Restart Codex and check `/skills`.
 
-## Gemini / Antigravity
+## Antigravity and Gemini CLI
 
 `python scripts/install.py --user --gemini` (then `--apply`, `--check`) installs the
-same fifteen skills in `~/.agents/skills` (shared natively with Codex, without
-duplicating skill folders) and writes `claude/CLAUDE.md` plus `gemini/GEMINI.md` as
-one managed block in `$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`);
-text outside the block stays. With `--gemini`, `--config-dir` overrides
-`$GEMINI_CONFIG_DIR`. No hook, plugin or `mcp_config.json` change is made. Start a
-new session to pick up the updated rules and skills.
+same eleven skills in `~/.agents/skills` (shared with Codex, without duplicating
+skill folders) and writes `claude/CLAUDE.md` plus `gemini/GEMINI.md` as one
+managed block in `$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`, the
+Antigravity global rules file); text outside the block stays. No hook, plugin or
+`mcp_config.json` change is made. Start a new session to pick up the changes.
+
+Antigravity CLI 1.5.26 was checked: it lists the skills from `~/.agents/skills`
+and hides the manual-only ones. Gemini CLI is a different runtime: it reads
+`~/.gemini/GEMINI.md` and documents `~/.agents/skills` as a skills alias, so use
+`--gemini --config-dir ~/.gemini` for it; that combination was not tested here.
+
+The closing Task gate is an instruction in both. Their native Stop hooks were
+not needed in the measured runs; see [EVIDENCE.md](EVIDENCE.md).
 
 ## Ponytail plugin
 
@@ -138,24 +147,21 @@ Do not enable marketplace auto-update unless the user asks.
   installation. Prefer `"alwaysLoad": false` in Claude Code so tool schemas load
   on demand, and keep any API key in an environment variable (e.g.
   `env_http_headers` in Codex `config.toml`), never hardcoded in plain text.
-- REA (recommended) can help reverse engineer binaries, apps and bundles when
+  Context7's official CLI + skill mode (`npx ctx7 setup --cli`) is an
+  alternative to the MCP server; use one or the other.
+- REA (optional, specialised) can help reverse engineer binaries, apps and bundles when
   source is missing. Use it only on artifacts the user is authorized to analyze,
   and prefer project/local scope (`-s local`) so its tool list is not loaded in
-  unrelated projects. See the README for setup commands for both servers.
+  unrelated projects. Keep the pinned version until a newer one has been
+  reviewed and tested. See the README for setup commands for both servers.
 - Browser MCPs may help UI tests when the user authorizes them. They are not
   configured by this package.
-- A simplicity plugin can complement the built-in minimal-change guidance.
-  Nothing in the harness assumes one is installed or active.
-- The bundled visual companion needs Node.js and Bash (Git Bash on Windows),
-  and runs only after the user accepts it. Read its `visual-companion.md` before
-  starting it. Without those tools, use text sketches and normal design dialogue.
-- `caveman` is an optional style, not an execution workflow.
 - `skill-scanner`'s automated scan needs PyYAML (via `uv` or a throwaway virtual
   environment); without it the skill falls back to a manual review.
 - `skill-creator`'s validation and eval scripts need PowerShell (Windows
   PowerShell 5.1 or `pwsh`); evals start real `claude -p` sessions and cost tokens.
-- `web-design-guidelines` fetches the current upstream rules when network access
-  is available and falls back to its bundled snapshot.
+- `web-design-guidelines` reviews against its versioned rules snapshot and never
+  fetches rules at run time; updating the snapshot is a reviewed maintenance step.
 
 Do not weaken permissions, set a paid model, install MCP servers or log in to
 services to make the basic harness work. Those are separate choices for the user.

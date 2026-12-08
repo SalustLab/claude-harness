@@ -2,7 +2,29 @@
 
 All notable changes to `claude-harness` are documented in this file.
 
-## Unreleased (`optimize/context-budget`)
+## Unreleased (`modernize/subtractive`)
+
+### Removed
+
+- **`caveman`, `using-git-worktrees`, `tdd`, `zoom-out`.** Their durable rules moved into `claude/CLAUDE.md` in a few lines: VCS detection and no Git in SVN, native isolation only on request without forced cleanup, test-first and regression tests with independent expectations and boundary-only doubles, and cross-repository/environment facts taken from configuration. `docs/EVIDENCE.md` holds the `tdd` A/B.
+- **Visual companion of `brainstorming`** (Node server, Bash wrappers, browser helpers, its test and CI job). Brainstorming keeps its conversation workflow and uses text sketches, Mermaid or static HTML when a visual helps.
+- **`diagnose/scripts/hitl-loop.template.sh`.** The human-in-the-loop step now gives numbered steps and the values to report.
+- Upgrades remove all of the above from Claude Code, Codex and Antigravity installs, with a backup; the installer can now retire single files inside a kept skill.
+
+### Changed
+
+- **`agent-doctor`** audits for subtraction: obsolete, conflicting, redundant, inferable or bureaucratic instructions; recognizes current instruction formats and treats legacy ones only as migration candidates; no longer recommends routing documents by default.
+- **`skill-creator`** is manual-only; its validation and eval tools are unchanged and still installed, because they also evaluate project skills.
+- **`web-design-guidelines`** reviews against the pinned rules snapshot only; it no longer loads rules from a mutable upstream branch.
+- **`handoff`** names suggested skills without the Claude-only `Skill` tool.
+- **`diff-review`** keeps three correctness-relevant smells instead of twelve.
+- **Docs.** Ponytail stays an optional recommended plugin with measured A/B results; Context7's CLI + skill mode is documented as an alternative to its MCP; REA stays pinned at 6.3.0, suggested at local scope. The Task gate stays instruction-based in Codex and Antigravity after closing-gate runs (8/8); the docs no longer attribute the missing hook to those platforms. `--gemini` is documented as Antigravity by default, with `--config-dir ~/.gemini` for Gemini CLI.
+
+### Fixed
+
+- Upstream-modification notices pointed to a non-existent `docs/SKILL-UPDATES.md`.
+
+## `optimize/context-budget` (merged)
 
 ### Architectural and breaking changes
 

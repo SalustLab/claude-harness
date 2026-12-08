@@ -1,4 +1,5 @@
 """Isolated integration checks; never read or write the real Claude profile."""
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -14,6 +15,8 @@ SCRIPT = ROOT / "scripts" / "install.py"
 spec = importlib.util.spec_from_file_location("harness_install", SCRIPT)
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
+SKILLS = len(list(installer.SOURCE.glob("skills/*/SKILL.md")))
+PORTABLE = SKILLS - len(installer.NON_CLAUDE_SKIP)
 
 
 class InstallTests(unittest.TestCase):
@@ -53,7 +56,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
         self.assertEqual(settings.read_bytes(), b'{"permissions":{"defaultMode":"default"}}\n')
         self.assertEqual(other.read_bytes(), b"My own skill\n")
-        self.assertEqual(len(list((self.config / "skills").glob("*/SKILL.md"))), 17)
+        self.assertEqual(len(list((self.config / "skills").glob("*/SKILL.md"))), SKILLS + 1)
         self.assertFalse((self.config / ".harness-backups").exists())
 
     def test_existing_instructions_survive_and_have_exact_backup(self):
@@ -95,6 +98,52 @@ class InstallTests(unittest.TestCase):
         backups = list((self.config / ".harness-backups").glob("*/skills/coding-skill-router/SKILL.md"))
         self.assertEqual([b.read_bytes() for b in backups], [b"old router"])
 
+    def test_retired_paths_are_not_shipped(self):
+        retired = [*installer.RETIRED, *installer.SHIPPED]
+        self.assertEqual([r for r in retired if (installer.SOURCE / r).exists()], [])
+
+    def test_only_shipped_bytes_of_a_retired_skill_are_removed(self):
+        shipped = b"harness tdd v1"
+        versions = {"skills/tdd/SKILL.md": [hashlib.sha256(shipped).hexdigest()],
+                    "skills/tdd/LICENSE": [hashlib.sha256(b"license").hexdigest()]}
+        skill = self.config / "skills" / "tdd"
+        skill.mkdir(parents=True)
+        (skill / "SKILL.md").write_bytes(shipped)
+        (skill / "LICENSE").write_bytes(b"my edited license")
+        (skill / "notes.md").write_bytes(b"my own notes")
+        with patch.object(installer, "SHIPPED", versions):
+            plan = installer.plan_install(self.config, "settings.local.json")
+            actions = {p[0].as_posix(): p[4] for p in plan if p[0].as_posix().startswith("skills/tdd/")}
+            self.assertEqual(actions, {"skills/tdd/SKILL.md": "REMOVE", "skills/tdd/LICENSE": "CONFLICT"})
+            installer.apply_plan(self.config, plan)  # what --force applies
+        self.assertFalse((skill / "SKILL.md").exists() or (skill / "LICENSE").exists())
+        self.assertEqual((skill / "notes.md").read_bytes(), b"my own notes")
+
+    def test_user_skills_in_runtime_homes_are_not_retired(self):
+        home = Path(self.temp.name) / "home-own"
+        own = home / ".gemini" / "config" / "skills" / "tdd" / "SKILL.md"
+        own.parent.mkdir(parents=True)
+        own.write_bytes(b"my own tdd skill")
+        env = dict(os.environ, USERPROFILE=str(home), HOME=str(home),
+                   GEMINI_CONFIG_DIR=str(home / ".gemini" / "config"))
+        result = subprocess.run([sys.executable, str(SCRIPT), "--user", "--gemini", "--apply"], env=env,
+                                capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(own.read_bytes(), b"my own tdd skill")
+
+    def test_retired_single_file_is_removed_and_its_kept_skill_stays(self):
+        with patch.object(installer, "RETIRED", ("skills/diagnose/old-helper.sh",)):
+            old = self.config / "skills" / "diagnose" / "old-helper.sh"
+            old.parent.mkdir(parents=True)
+            old.write_bytes(b"old helper")
+            plan = installer.plan_install(self.config, "settings.local.json")
+            self.assertIn((Path("skills/diagnose/old-helper.sh"), "REMOVE"), [(p[0], p[4]) for p in plan])
+            installer.apply_plan(self.config, plan)
+        self.assertFalse(old.exists())
+        self.assertTrue((self.config / "skills" / "diagnose" / "SKILL.md").is_file())
+        backups = list((self.config / ".harness-backups").glob("*/skills/diagnose/old-helper.sh"))
+        self.assertEqual([b.read_bytes() for b in backups], [b"old helper"])
+
     def test_codex_install_uses_native_paths_and_keeps_local_rules(self):
         home = Path(self.temp.name) / "home"
         codex = home / ".codex"
@@ -113,7 +162,7 @@ class InstallTests(unittest.TestCase):
         self.assertTrue(agents.startswith("# Minhas regras\n"))
         self.assertIn("## Codex", agents)
         self.assertEqual(agents.count("claude-harness:start"), 1)
-        self.assertEqual(len(list((home / ".agents" / "skills").glob("*/SKILL.md"))), 15)
+        self.assertEqual(len(list((home / ".agents" / "skills").glob("*/SKILL.md"))), PORTABLE)
         self.assertFalse((home / ".agents" / "skills" / "skill-creator").exists())
         self.assertFalse(old.exists() or native.exists())
         self.assertTrue((codex / "skills").is_dir())  # cleanup stops at the retired folder
@@ -137,7 +186,7 @@ class InstallTests(unittest.TestCase):
         self.assertTrue(rules.startswith("# Minhas regras\n"))
         self.assertIn("## Gemini / Antigravity", rules)
         self.assertEqual(rules.count("claude-harness:start"), 1)
-        self.assertEqual(len(list((home / ".agents" / "skills").glob("*/SKILL.md"))), 15)
+        self.assertEqual(len(list((home / ".agents" / "skills").glob("*/SKILL.md"))), PORTABLE)
         self.assertFalse((home / ".agents" / "skills" / "skill-creator").exists())
         self.assertFalse((home / ".agents" / "hooks").exists())
         self.assertFalse((home / ".agents" / "settings.json").exists())
@@ -153,7 +202,7 @@ class InstallTests(unittest.TestCase):
             self.assertEqual(self.snapshot(), before)
 
     def test_conflict_aborts_entire_apply(self):
-        skill = self.config / "skills" / "zoom-out" / "SKILL.md"
+        skill = self.config / "skills" / "diagnose" / "SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_bytes(b"Local customization")
         before = self.snapshot()
@@ -163,7 +212,7 @@ class InstallTests(unittest.TestCase):
 
     def test_force_backs_up_conflicts_and_preserves_outside_managed_block(self):
         self.run_install("--apply")
-        skill = self.config / "skills" / "zoom-out" / "SKILL.md"
+        skill = self.config / "skills" / "diagnose" / "SKILL.md"
         skill.write_bytes(b"Local customization")
         instructions = self.config / "CLAUDE.md"
         customized = b"Before\r\n" + instructions.read_bytes().replace(b"# Development harness", b"# Local edit") + b"After\r\n"
@@ -173,7 +222,7 @@ class InstallTests(unittest.TestCase):
         self.assertTrue(instructions.read_bytes().startswith(b"Before\r\n"))
         self.assertTrue(instructions.read_bytes().endswith(b"After\r\n"))
         backups = self.config / ".harness-backups"
-        self.assertEqual([p.read_bytes() for p in backups.glob("*/skills/zoom-out/SKILL.md")], [b"Local customization"])
+        self.assertEqual([p.read_bytes() for p in backups.glob("*/skills/diagnose/SKILL.md")], [b"Local customization"])
         self.assertEqual([p.read_bytes() for p in backups.glob("*/CLAUDE.md")], [customized])
         self.run_install("--check")
 
@@ -191,7 +240,7 @@ class InstallTests(unittest.TestCase):
             result = subprocess.run([sys.executable, str(SCRIPT), "--user", flag], env=environment,
                                     capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertTrue((target / "skills" / "tdd" / "SKILL.md").is_file())
+        self.assertTrue((target / "skills" / "diagnose" / "SKILL.md").is_file())
 
     def test_linked_destination_is_rejected(self):
         outside = Path(self.temp.name) / "outside"

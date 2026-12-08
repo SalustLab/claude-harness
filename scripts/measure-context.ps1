@@ -22,7 +22,7 @@
   Root must have no ancestor CLAUDE.md or .claude\CLAUDE.md (e.g. not under the user profile): Claude Code loads
   those as project memory even with --setting-sources project. Nothing outside Root is changed.
 .EXAMPLE
-  .\scripts\measure-context.ps1 -Root D:\ctxbench -Reps 3 -Project D:\code\app -McpConfig .\c7.json
+  .\scripts\measure-context.ps1 -Root D:\bench -Reps 3 -Project D:\code\app -McpConfig .\c7.json
 #>
 param(
     [Parameter(Mandatory)][string]$Root,

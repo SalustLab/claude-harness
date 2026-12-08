@@ -61,22 +61,13 @@ Collect the files that document how code should be written: `CLAUDE.md`, `AGENTS
 - Diff hygiene: unrelated changes, debug leftovers, commented-out code, blocking TODOs, generated files or lockfile churn without reason.
 - Tests: changed behavior without a test where the project has a test seam.
 
-**Smell baseline** (Fowler, _Refactoring_ ch.3). Each smell is a labelled judgement call ("possible Feature Envy"), never a hard violation:
+**Smell baseline** (Fowler, _Refactoring_ ch.3), only where the diff introduces or worsens it. Each is a labelled judgement call, never a hard violation:
 
-- **Mysterious Name**: a name that doesn't reveal what it does or holds. → rename; if no honest name comes, the design is murky.
-- **Duplicated Code**: the same logic shape in more than one hunk or file. → extract the shared shape.
-- **Feature Envy**: a method reaching into another object's data more than its own. → move it to the data.
-- **Data Clumps**: the same fields/params travelling together. → bundle them into one type.
-- **Primitive Obsession**: a primitive standing in for a domain concept. → give the concept its own type.
-- **Repeated Switches**: the same `switch`/`if` cascade on the same type recurring. → polymorphism or one shared map.
-- **Shotgun Surgery**: one logical change forcing scattered edits. → gather what changes together.
-- **Divergent Change**: one module edited for several unrelated reasons. → split by reason to change.
-- **Speculative Generality**: abstraction or parameters the spec doesn't need. → delete; inline until a real need shows.
-- **Message Chains**: long `a.b().c().d()` navigation. → hide the walk behind one method.
-- **Middle Man**: a class/function that mostly delegates. → call the real target.
-- **Refused Bequest**: a subclass ignoring most of what it inherits. → composition.
+- **Duplicated Code**: the same logic shape in more than one hunk or file.
+- **Speculative Generality**: abstraction, options or parameters the spec doesn't need.
+- **Shotgun Surgery / Divergent Change**: one logical change scattered across modules, or one module changed for unrelated reasons.
 
-Do not turn this into a separate diff-bloat audit; flag only the smells above.
+Report a smell only when it affects correctness or the next change in this area. Do not pad the review with naming, style or structure preferences that no project standard requires.
 
 ## 4. Review both axes
 
