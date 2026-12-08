@@ -56,10 +56,12 @@ preview, `--apply` and `--check` steps. With `--codex`, `--config-dir` sets
 tooling and Codex ships its own) and no hook; the closing gate is an instruction
 there.
 
-For Gemini / Antigravity (user scope), add `--gemini`: it shares the same eleven
+For Antigravity (user scope), add `--gemini`: it shares the same eleven
 skills in `~/.agents/skills` and writes the managed rule block to
-`$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`), with no hook or MCP
-changes. With `--gemini`, `--config-dir` sets `$GEMINI_CONFIG_DIR`.
+`$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`, Antigravity's global
+rules), with no hook or MCP changes. With `--gemini`, `--config-dir` sets that
+folder; Gemini CLI reads its global rules from `~/.gemini/GEMINI.md`, so pass
+`--config-dir ~/.gemini` there (untested here).
 
 Use quoted paths with spaces. On Windows, `py -3` can replace `python`; on
 macOS/Linux the command may be `python3`. `--user` respects `CLAUDE_CONFIG_DIR`;
@@ -181,8 +183,8 @@ Measured on Claude Code CLI (`-p`, Sonnet, median of 3 runs with zero spread via
 - **Platform and environment (separate from harness):** most of a session's startup window comes from the host platform, interactive/desktop surfaces, synced account skills and MCP schemas. Scoping MCP servers to the projects that need them and enabling deferred loading (`alwaysLoad: false`) reduces startup context further without changing the harness.
 
 **Known limitations:**
-- **Task Gate:** heuristic reminder only (see limitations above); Codex uses an instruction-only equivalent because it has no harness Stop hook.
-- **Evals:** 2 runs per scenario on short isolated fixtures; single-run formatting or reasoning variance can occur, and automated eval scripts target Claude Code (`claude -p`), while Codex is verified via installer checks and runtime smoke sessions.
+- **Task Gate:** heuristic reminder only (see limitations above). The harness installs the hook for Claude Code only. Codex and Antigravity support Stop hooks natively, but in closing-gate runs they ran `release-readiness` from the instruction alone (8/8), so no adapter is installed there; see [docs/EVIDENCE.md](docs/EVIDENCE.md).
+- **Evals:** 2 runs per scenario on short isolated fixtures; single-run formatting or reasoning variance can occur, and automated eval scripts target Claude Code (`claude -p`), while Codex and Antigravity are verified with installer checks and the runtime runs above.
 
 ## Development
 

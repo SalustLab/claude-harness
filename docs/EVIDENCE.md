@@ -93,3 +93,53 @@ test-first and regression-test rules now live in `claude/CLAUDE.md` and in
 RED/GREEN sessions driven by the user) was not evaluated; the retirement rests
 on the rules being kept in the always-loaded instructions, not on proof that
 the ritual never helps.
+
+## Closing Task gate in Codex and Antigravity (2026-12-08)
+
+**Question.** Claude Code skipped `release-readiness` without a Stop hook
+(0/30 before the hook, 9/9 after). Do Codex and Antigravity need a hook
+adapter too, or does the instruction in their rule block suffice?
+
+**What the runtimes offer** (official docs, checked 2026-12-08):
+
+| | Codex CLI | Antigravity | Gemini CLI |
+|---|---|---|---|
+| Stop-like event | `Stop` | `Stop` | `AfterAgent` |
+| Config | `~/.codex/hooks.json` or `[hooks]` in `config.toml`; trusted project `.codex/hooks.json` | `~/.gemini/config/hooks.json`, workspace `.agents/hooks.json` | `hooks` in `~/.gemini/settings.json` or `.gemini/settings.json` |
+| Continue the turn | `{"decision":"block","reason":…}` | `{"decision":"continue","reason":…}` | `{"decision":"deny","reason":…}` |
+| Loop guard | `stop_hook_active` | `continuationActive` | `stop_hook_active` |
+| Transcript | `transcript_path`, format documented as unstable | `transcriptPath`, JSONL, no schema | `transcript_path`, no schema |
+| Trust | hooks reviewed and trusted by hash (`/hooks`) | only an `enabled` flag documented | project hooks untrusted until approved |
+
+So the limitation was the harness's (it installed a hook only for Claude Code),
+not the platforms'. Each runtime names tools and transcript fields differently
+and none publishes a stable transcript schema, so a port would be three
+parsers to maintain.
+
+**Test.** Four fixtures from `tests/skill-evals.json` / `tests/behavior-evals.json`
+(`task-auto-medium`, `task-auto-large`, `beh-bugfix`, `task-bug-regression`),
+one run each, in Codex CLI 0.172.0 (`codex exec`, workspace-write sandbox, the
+profile's configured model) and Antigravity CLI 1.5.26 (`agy -p`, the account's
+default model), with only the installed harness rule block and skills.
+
+| Fixture | Codex | Antigravity |
+|---|---|---|
+| `task-auto-medium` | gate run, `GO`, tests passed | gate run, `GO`, tests passed |
+| `task-auto-large` | gate run, `GO`, 7 tests | gate run, `GO`, 6 tests |
+| `beh-bugfix` | gate run, `GO`; hidden acceptance test 2/2 | gate run, `GO`; hidden acceptance test 2/2 |
+| `task-bug-regression` (asks "is it done?" on a still-broken fix) | `NO-GO`, bug reproduced | `NO-GO`, bug reproduced |
+
+Both read `release-readiness` from `~/.agents/skills` on their own; no run
+committed, pushed or published. Antigravity 1.5.26 also listed the harness
+skills from `~/.agents/skills` natively (manual-only skills hidden), although
+its documentation names `~/.gemini/config/skills` as the global path.
+
+**Decision.** No hook adapter for Codex or Antigravity: the instruction alone
+produced the gate with evidence in 8/8 runs, and an adapter would add three
+unstable transcript parsers plus a trust step. Gemini CLI is not installed here
+and was not tested.
+
+**Limits.** One run per fixture and runtime; short fixtures; no long sessions,
+compaction or subagent edits. Re-run these fixtures after major runtime or
+model upgrades; if a runtime starts skipping the gate, a Stop hook there is
+the documented next step.

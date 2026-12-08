@@ -87,20 +87,29 @@ skills (except the Claude-specific `skill-creator`; Codex has its own) as native
 Codex skills in `~/.agents/skills` and writes `claude/CLAUDE.md`
 plus `codex/AGENTS.md` as one managed block in `$CODEX_HOME/AGENTS.md`; text outside
 the block stays. Files of the retired router in the deprecated `$CODEX_HOME/skills`
-are removed with a backup. No hook, MCP or `config.toml` change is made. Codex reads
+are removed with a backup. No hook, MCP or `config.toml` change is made; the
+closing gate is an instruction there (Codex supports Stop hooks, but runs showed
+the instruction suffices, see [EVIDENCE.md](EVIDENCE.md)). Codex reads
 `AGENTS.md` from the nearest `project_root_markers` ancestor (default `.git`) down to
 the working directory, so instructions in a parent folder of a non-Git project load
 only when that folder holds a configured marker. Restart Codex and check `/skills`.
 
-## Gemini / Antigravity
+## Antigravity and Gemini CLI
 
 `python scripts/install.py --user --gemini` (then `--apply`, `--check`) installs the
-same eleven skills in `~/.agents/skills` (shared natively with Codex, without
-duplicating skill folders) and writes `claude/CLAUDE.md` plus `gemini/GEMINI.md` as
-one managed block in `$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`);
-text outside the block stays. With `--gemini`, `--config-dir` overrides
-`$GEMINI_CONFIG_DIR`. No hook, plugin or `mcp_config.json` change is made. Start a
-new session to pick up the updated rules and skills.
+same eleven skills in `~/.agents/skills` (shared with Codex, without duplicating
+skill folders) and writes `claude/CLAUDE.md` plus `gemini/GEMINI.md` as one
+managed block in `$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`, the
+Antigravity global rules file); text outside the block stays. No hook, plugin or
+`mcp_config.json` change is made. Start a new session to pick up the changes.
+
+Antigravity CLI 1.5.26 was checked: it lists the skills from `~/.agents/skills`
+and hides the manual-only ones. Gemini CLI is a different runtime: it reads
+`~/.gemini/GEMINI.md` and documents `~/.agents/skills` as a skills alias, so use
+`--gemini --config-dir ~/.gemini` for it; that combination was not tested here.
+
+The closing Task gate is an instruction in both. Their native Stop hooks were
+not needed in the measured runs; see [EVIDENCE.md](EVIDENCE.md).
 
 ## Ponytail plugin
 

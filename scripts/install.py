@@ -213,7 +213,7 @@ def main(argv=None):
     runtime.add_argument("--codex", action="store_true",
                          help="Install for Codex instead (user scope): skills in ~/.agents/skills, rules in $CODEX_HOME/AGENTS.md")
     runtime.add_argument("--gemini", action="store_true",
-                         help="Install for Gemini / Antigravity instead (user scope): skills in ~/.agents/skills, rules in $GEMINI_CONFIG_DIR/GEMINI.md")
+                         help="Install for Gemini / Antigravity instead (user scope): skills in ~/.agents/skills, rules in $GEMINI_CONFIG_DIR/GEMINI.md (default ~/.gemini/config, Antigravity; use --config-dir ~/.gemini for Gemini CLI)")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--apply", action="store_true", help="Write the displayed plan")
     mode.add_argument("--check", action="store_true", help="Read-only verification; exit 1 if files differ")
