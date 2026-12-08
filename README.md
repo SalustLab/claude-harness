@@ -161,9 +161,8 @@ calls no model and never blocks twice in a row. It is a best-effort reminder,
 not an absolute guarantee: edits made by arbitrary Python/Node scripts,
 formatters/code generators, file-mutating Git commands other than `git apply`,
 or async subagents that finish after the turn stops are not detected.
-Earlier `skills/coding-skill-router` files are removed with a backup. There is no command that snapshots your profile back into
-this public repository. Optional visual brainstorming uses bundled Node/Bash
-helpers only after user acceptance; the core harness works without them.
+Files of retired skills and helpers are removed with a backup. There is no command that snapshots your profile back into
+this public repository.
 
 ## Context budget and validation
 
@@ -182,7 +181,6 @@ Measured on Claude Code CLI (`-p`, Sonnet, median of 3 runs with zero spread via
 ```sh
 python -m unittest discover -s tests -p "test_*.py" -v
 python scripts/check.py
-node tests/test-brainstorming.cjs  # optional companion integration test
 ```
 
 CI runs installer checks on Windows, macOS and Linux. Local validation does not

@@ -12,7 +12,7 @@ on 2026-11-11.
 | `diagnose` | [Matt Pocock: diagnosing-bugs](https://github.com/mattpocock/skills/tree/main/skills/engineering/diagnosing-bugs) | MIT |
 | `grill-with-docs` | [grill-with-docs](https://github.com/mattpocock/skills/tree/main/skills/engineering/grill-with-docs), [grilling](https://github.com/mattpocock/skills/tree/main/skills/productivity/grilling), [domain-modeling](https://github.com/mattpocock/skills/tree/main/skills/engineering/domain-modeling) | MIT |
 | `improve-codebase-architecture` | [Matt Pocock](https://github.com/mattpocock/skills/tree/main/skills/engineering/improve-codebase-architecture) | MIT |
-| `brainstorming` and visual companion | [Jesse Vincent / obra: Superpowers](https://github.com/obra/superpowers/tree/main/skills/brainstorming) | MIT |
+| `brainstorming` | [Jesse Vincent / obra: Superpowers](https://github.com/obra/superpowers/tree/main/skills/brainstorming) | MIT |
 | `caveman` | [Julius Brussee](https://github.com/JuliusBrussee/caveman) | Apache-2.0 |
 | `diff-review` | [Matt Pocock: code-review @ 4ae2317](https://github.com/mattpocock/skills/tree/4ae2317ddb22/skills/engineering/code-review) | MIT |
 | `security-audit` | [Sentry: security-review @ e94f222](https://github.com/getsentry/skills/tree/e94f22214528/skills/security-review); references derived from the [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/) | Apache-2.0; OWASP-derived references CC BY-SA 4.0 |

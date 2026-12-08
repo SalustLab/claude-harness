@@ -42,10 +42,10 @@ If the request contains independent projects, agree an order and design the
 first one rather than merging them into one oversized specification.
 Keep improvements tied to the task; avoid unrelated refactors.
 
-When seeing is clearer than reading, show a small text sketch. Offer the visual
-companion only when a mockup, arrangement or side-by-side design will help the
-user decide. After they accept, read [visual-companion.md](visual-companion.md)
-before starting it. A UI topic does not make every question visual.
+When seeing is clearer than reading, show a small text sketch, a Mermaid
+diagram, or, when the host can display it and the user wants it, a static HTML
+mockup. Do not start a server for it. A UI topic does not make every question
+visual.
 
 An explicitly requested or accepted spike may be built to answer a concrete
 uncertainty. Label it throwaway, keep validation proportional, and report what

@@ -16,7 +16,11 @@ NON_CLAUDE_SKIP = {"skill-creator"}  # Claude-specific eval tooling; other runti
 START = b"<!-- claude-harness:start -->"
 END = b"<!-- claude-harness:end -->"
 HOOK = "hooks/task-gate.py"
-RETIRED = ("skills/coding-skill-router",)  # earlier harness files, removed (with backup) on install
+RETIRED = (  # earlier harness files and folders, removed (with backup) on install
+    "skills/coding-skill-router",
+    "skills/brainstorming/visual-companion.md",
+    "skills/brainstorming/scripts",
+)
 
 
 def reject_links(path):
