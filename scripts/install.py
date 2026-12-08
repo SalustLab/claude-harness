@@ -112,8 +112,9 @@ def plan_install(destination, settings_name="settings.json", rules_home=None,
             action = "CONFLICT"
         plan.append((relative, target, before, after, action))
     for root in (destination, rules_home):
-        for folder in RETIRED if root else ():
-            for target in sorted(p for p in (root / folder).rglob("*") if p.is_file()):
+        for retired in RETIRED if root else ():
+            path = root / retired
+            for target in [path] if path.is_file() else sorted(p for p in path.rglob("*") if p.is_file()):
                 reject_links(target)
                 label = target.relative_to(root) if root == destination else Path(home_label) / target.relative_to(root)
                 plan.append((label, target, target.read_bytes(), None, "REMOVE"))

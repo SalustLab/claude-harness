@@ -14,6 +14,8 @@ SCRIPT = ROOT / "scripts" / "install.py"
 spec = importlib.util.spec_from_file_location("harness_install", SCRIPT)
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
+SKILLS = len(list(installer.SOURCE.glob("skills/*/SKILL.md")))
+PORTABLE = SKILLS - len(installer.NON_CLAUDE_SKIP)
 
 
 class InstallTests(unittest.TestCase):
@@ -53,7 +55,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
         self.assertEqual(settings.read_bytes(), b'{"permissions":{"defaultMode":"default"}}\n')
         self.assertEqual(other.read_bytes(), b"My own skill\n")
-        self.assertEqual(len(list((self.config / "skills").glob("*/SKILL.md"))), 17)
+        self.assertEqual(len(list((self.config / "skills").glob("*/SKILL.md"))), SKILLS + 1)
         self.assertFalse((self.config / ".harness-backups").exists())
 
     def test_existing_instructions_survive_and_have_exact_backup(self):
@@ -95,6 +97,19 @@ class InstallTests(unittest.TestCase):
         backups = list((self.config / ".harness-backups").glob("*/skills/coding-skill-router/SKILL.md"))
         self.assertEqual([b.read_bytes() for b in backups], [b"old router"])
 
+    def test_retired_single_file_is_removed_and_its_kept_skill_stays(self):
+        with patch.object(installer, "RETIRED", ("skills/diagnose/old-helper.sh",)):
+            old = self.config / "skills" / "diagnose" / "old-helper.sh"
+            old.parent.mkdir(parents=True)
+            old.write_bytes(b"old helper")
+            plan = installer.plan_install(self.config, "settings.local.json")
+            self.assertIn((Path("skills/diagnose/old-helper.sh"), "REMOVE"), [(p[0], p[4]) for p in plan])
+            installer.apply_plan(self.config, plan)
+        self.assertFalse(old.exists())
+        self.assertTrue((self.config / "skills" / "diagnose" / "SKILL.md").is_file())
+        backups = list((self.config / ".harness-backups").glob("*/skills/diagnose/old-helper.sh"))
+        self.assertEqual([b.read_bytes() for b in backups], [b"old helper"])
+
     def test_codex_install_uses_native_paths_and_keeps_local_rules(self):
         home = Path(self.temp.name) / "home"
         codex = home / ".codex"
@@ -113,7 +128,7 @@ class InstallTests(unittest.TestCase):
         self.assertTrue(agents.startswith("# Minhas regras\n"))
         self.assertIn("## Codex", agents)
         self.assertEqual(agents.count("claude-harness:start"), 1)
-        self.assertEqual(len(list((home / ".agents" / "skills").glob("*/SKILL.md"))), 15)
+        self.assertEqual(len(list((home / ".agents" / "skills").glob("*/SKILL.md"))), PORTABLE)
         self.assertFalse((home / ".agents" / "skills" / "skill-creator").exists())
         self.assertFalse(old.exists() or native.exists())
         self.assertTrue((codex / "skills").is_dir())  # cleanup stops at the retired folder
@@ -137,7 +152,7 @@ class InstallTests(unittest.TestCase):
         self.assertTrue(rules.startswith("# Minhas regras\n"))
         self.assertIn("## Gemini / Antigravity", rules)
         self.assertEqual(rules.count("claude-harness:start"), 1)
-        self.assertEqual(len(list((home / ".agents" / "skills").glob("*/SKILL.md"))), 15)
+        self.assertEqual(len(list((home / ".agents" / "skills").glob("*/SKILL.md"))), PORTABLE)
         self.assertFalse((home / ".agents" / "skills" / "skill-creator").exists())
         self.assertFalse((home / ".agents" / "hooks").exists())
         self.assertFalse((home / ".agents" / "settings.json").exists())
