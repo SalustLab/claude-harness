@@ -73,7 +73,8 @@ check) was flat. This supports keeping Ponytail as a recommended optional plugin
 implementation evals?
 
 **Setup.** As above, without Ponytail. Variant A: harness with `tdd` installed
-(it was never activated: 0/10 runs). Variant B: the same harness with the `tdd`
+and still model-invocable (it was made manual-only right after this run); it
+was never activated: 0/10 runs. Variant B: the same harness with the `tdd`
 skill folder absent.
 
 | Metric | `tdd` installed | `tdd` absent |
@@ -85,7 +86,9 @@ skill folder absent.
 | Diff lines | 230 | 232 |
 
 **Reading.** In both variants the model wrote and ran tests on its own; the
-skill was never invoked and removing it did not lower the pass rate. The
+skill was never invoked and removing it did not lower the pass rate. The token
+and turn gap cannot come from a skill that never loaded (its listing entry is
+about 0.1k tokens); read it as batch-to-batch variance, not as a saving. The
 test-first and regression-test rules now live in `claude/CLAUDE.md` and in
 `diagnose`, and the skill was retired.
 

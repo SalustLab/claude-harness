@@ -14,10 +14,14 @@ rules now live in the always-loaded instructions:
 | `brainstorming` visual companion (`visual-companion.md`, `scripts/`) | Text sketches, Mermaid or static HTML on request; the conversation workflow is unchanged |
 | `diagnose/scripts/hitl-loop.template.sh` | Numbered manual steps with values to report |
 
-Preview first. Expect `REMOVE` lines for those files; each removed file is
-backed up under `.harness-backups/<timestamp>/` before deletion. If you edited
-any of them, copy what you want to keep from the backup into your own
-instructions, outside the managed block. Then `--apply`, `--check` and restart.
+Preview first. Expect `REMOVE` for retired files that still hold bytes this
+harness shipped, `CONFLICT` for retired files you changed, and `CONFLICT` for
+every kept skill file that changed since your last install. Files the harness
+never shipped (your own skills with the same names, extra files in a retired
+folder) are left alone. Review the conflicts, keep what you need outside the
+managed block, then apply with `--apply --force`: every replaced or removed
+file is backed up under `.harness-backups/<timestamp>/`. Finish with `--check`
+(expect `changes=0`) and restart.
 For Codex and Gemini / Antigravity, rerun with `--codex` / `--gemini`: the
 retired skills are removed from `~/.agents/skills` the same way.
 
@@ -76,7 +80,7 @@ either file to this repository.
 
 ## Measured impact and residual limitations
 
-- **Harness gains:** fixed startup overhead fell from `4.3k` to `3.4k` tokens
+- **Harness gains (router removal release):** fixed startup overhead fell from `4.3k` to `3.4k` tokens
   (`/context` delta over clean platform: `1.3k` `CLAUDE.md` + `2.1k` for 11
   model-invocable skills; `+3.6k` API), the 220-line router is no longer loaded
   per task, and isolated evals dropped `−14.5%` to `−30.7%` in cumulative tokens

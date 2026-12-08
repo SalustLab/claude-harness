@@ -32,7 +32,7 @@ The output reports paths and actions, not file contents or credentials:
 - `ADD`: a missing file.
 - `APPEND`: add the managed instruction block without changing existing bytes.
 - `MERGE`: update the harness `Stop` hook entry inside `settings.json` / `settings.local.json` while preserving other keys.
-- `REMOVE`: remove a retired harness file (backed up first).
+- `REMOVE`: remove a retired harness file that still holds bytes the harness shipped (backed up first); a changed retired file is a `CONFLICT`, and files the harness never shipped are left alone.
 - `CONFLICT`: an existing skill file or managed instruction block differs.
 - `SAME`: already installed; counted in the summary.
 

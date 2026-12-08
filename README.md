@@ -78,7 +78,7 @@ for collisions, upgrades, backup recovery, removal and optional tools.
 | `brainstorming` | Resolve open product/design choices without reopening settled requirements. | [obra/superpowers](https://github.com/obra/superpowers/tree/main/skills/brainstorming) |
 | `grill-with-docs` | Stress-test domain decisions and maintain glossaries/ADRs when useful. | [Matt Pocock](https://github.com/mattpocock/skills/tree/main/skills/engineering/grill-with-docs) |
 | `improve-codebase-architecture` | Identify grounded structural improvements. | [Matt Pocock](https://github.com/mattpocock/skills/tree/main/skills/engineering/improve-codebase-architecture) |
-| `agent-doctor` | Audit agent documentation and navigation. | Original |
+| `agent-doctor` | Manual `/agent-doctor`: find obsolete, conflicting, redundant or inferable agent instructions to delete. | Original |
 | `diff-review` | Review a diff, commit, branch or revision on two axes: standards and specification. | [Matt Pocock: code-review](https://github.com/mattpocock/skills/tree/4ae2317ddb22/skills/engineering/code-review) |
 | `security-audit` | Trace untrusted input on sensitive surfaces and report confirmed vulnerabilities. | [Sentry: security-review](https://github.com/getsentry/skills/tree/e94f22214528/skills/security-review), [OWASP Cheat Sheets](https://cheatsheetseries.owasp.org/) |
 | `web-design-guidelines` | Static UI/UX and accessibility review of web interface code. | [Vercel Labs](https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4/skills/web-design-guidelines), [rules](https://github.com/vercel-labs/web-interface-guidelines/tree/434b7f913646) |
@@ -171,14 +171,15 @@ calls no model and never blocks twice in a row. It is a best-effort reminder,
 not an absolute guarantee: edits made by arbitrary Python/Node scripts,
 formatters/code generators, file-mutating Git commands other than `git apply`,
 or async subagents that finish after the turn stops are not detected.
-Files of retired skills and helpers are removed with a backup. There is no command that snapshots your profile back into
+Files of retired skills and helpers are removed with a backup only when they still hold bytes this harness shipped; changed ones are conflicts, and files it never shipped stay. There is no command that snapshots your profile back into
 this public repository.
 
 ## Context budget and validation
 
 Measured on Claude Code CLI (`-p`, Sonnet, median of 3 runs with zero spread via `scripts/measure-context.ps1`):
 
-- **Harness startup overhead (versioned payload):** `4.3k → 3.4k` tokens (`/context` delta over clean platform: `1.3k` `CLAUDE.md` + `2.1k` listing for 11 model-invocable skills; `+3.6k` first-request API tokens). Removing the 220-line router also eliminates its per-task load.
+- **This release (retired skills):** startup overhead over the clean platform stays flat at about `3.6k` first-request API tokens (`3,638 → 3,596`); `CLAUDE.md` grows `1.3k → 1.6k` with the rules it absorbed and the skill listing shrinks `2.0k → 1.7k` (9 model-invocable skills). Isolated evals: skill `37/38 → 38/38` (`5.37M → 5.34M` tokens), behavioral `14/14 → 14/14` (`3.20M → 2.96M`).
+- **Harness startup overhead (versioned payload, router removal release):** `4.3k → 3.4k` tokens (`/context` delta over clean platform: `1.3k` `CLAUDE.md` + `2.1k` listing for 11 model-invocable skills; `+3.6k` first-request API tokens). Removing the 220-line router also eliminates its per-task load.
 - **Task consumption (isolated evals, 2 runs each):** skill evals dropped from `6.11M` to `5.22M` tokens (`−14.5%`, `$7.65 → $6.50`, `35/38 → 37/38`), and behavioral evals dropped from `3.36M` to `2.33M` tokens (`−30.7%`, `$3.25 → $2.69`, `10/14 → 13/14`).
 - **Platform and environment (separate from harness):** most of a session's startup window comes from the host platform, interactive/desktop surfaces, synced account skills and MCP schemas. Scoping MCP servers to the projects that need them and enabling deferred loading (`alwaysLoad: false`) reduces startup context further without changing the harness.
 

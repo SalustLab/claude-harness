@@ -42,7 +42,8 @@ deploy, contact third parties or change production systems.
   and untracked files; never discard or stash someone else's work automatically.
 - Isolate work (worktree, branch, separate checkout) only when asked; prefer the
   host's native isolation tools. Removing a worktree or branch, or cleaning
-  files, needs authorization and never uses force flags unasked.
+  files, needs authorization and never uses force flags unasked. Ask before
+  installing dependencies: it downloads code and may run install scripts.
 - Do not modify credentials, local settings, deployment configuration or
   instruction files outside the requested scope. Do not disable host permission
   checks, change global Git trust or assume an environment is safe from its name.
