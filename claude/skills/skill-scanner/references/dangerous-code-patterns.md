@@ -1,4 +1,4 @@
-> Modified for this harness on 2026-11-11: rewrote one exfiltration example with string concatenation, so the distribution secret scan and hidden-character checks pass. Meaning unchanged; see docs/SKILL-UPDATES.md.
+> Modified for this harness on 2026-11-11: rewrote one exfiltration example with string concatenation, so the distribution secret scan and hidden-character checks pass. Meaning unchanged.
 
 # Dangerous Code Patterns
 

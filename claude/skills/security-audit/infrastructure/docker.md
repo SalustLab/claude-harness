@@ -1,4 +1,4 @@
-> Modified for this harness on 2026-11-11: quoted the ENV example and used map syntax for the compose environment example, so the distribution secret scan and hidden-character checks pass. Meaning unchanged; see docs/SKILL-UPDATES.md.
+> Modified for this harness on 2026-11-11: quoted the ENV example and used map syntax for the compose environment example, so the distribution secret scan and hidden-character checks pass. Meaning unchanged.
 
 # Docker Security Reference
 
