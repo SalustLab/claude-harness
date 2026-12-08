@@ -1,5 +1,6 @@
 ---
 name: skill-creator
+disable-model-invocation: true
 description: Create, improve, review and evaluate this harness's skills - local conventions for frontmatter and descriptions, trigger quality, overlap detection, static validation, behavioral evals that show whether a skill was activated, ignored or used together with another, baseline comparison and blind A/B grading. Use when creating a new skill, changing or tuning an existing SKILL.md, checking why a skill does or does not trigger, or writing skill eval scenarios; PT - "cria uma skill", "melhora essa skill", "a skill nao esta sendo acionada", "testa as skills", "revisa a description". Imported external skills are scanned with skill-scanner first.
 license: LICENSE
 metadata:
