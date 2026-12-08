@@ -11,7 +11,7 @@ actual environment and project requirements. Do not infer tracker names,
 deployment flow, database access or permissions from this package.
 
 The installer adds a managed block to the destination's `.claude/CLAUDE.md` (or
-user-config `CLAUDE.md`), copies sixteen skill directories including licenses
+user-config `CLAUDE.md`), copies twelve skill directories including licenses
 and the `hooks/task-gate.py` Stop hook, and merges one hook entry into
 `settings.json` (user scope) or `settings.local.json` (project scope). The entry
 uses absolute paths to the installing Python and the hook; rerun the installer
@@ -74,7 +74,7 @@ and any customizations. Recover earlier same-named skills from the backups.
 
 ## Runtime verification
 
-Restart Claude Code and run `/skills`. Check the sixteen names, then try a small
+Restart Claude Code and run `/skills`. Check the twelve names, then try a small
 read-only request to map part of your project. `--check` proves files match; it
 does not authenticate Claude Code, prove tool availability or test model behavior.
 Where the host provides a different skill-loading tool, adapt the invocation
@@ -95,7 +95,7 @@ only when that folder holds a configured marker. Restart Codex and check `/skill
 ## Gemini / Antigravity
 
 `python scripts/install.py --user --gemini` (then `--apply`, `--check`) installs the
-same fifteen skills in `~/.agents/skills` (shared natively with Codex, without
+same eleven skills in `~/.agents/skills` (shared natively with Codex, without
 duplicating skill folders) and writes `claude/CLAUDE.md` plus `gemini/GEMINI.md` as
 one managed block in `$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`);
 text outside the block stays. With `--gemini`, `--config-dir` overrides
@@ -138,14 +138,15 @@ Do not enable marketplace auto-update unless the user asks.
   installation. Prefer `"alwaysLoad": false` in Claude Code so tool schemas load
   on demand, and keep any API key in an environment variable (e.g.
   `env_http_headers` in Codex `config.toml`), never hardcoded in plain text.
-- REA (recommended) can help reverse engineer binaries, apps and bundles when
+  Context7's official CLI + skill mode (`npx ctx7 setup --cli`) is an
+  alternative to the MCP server; use one or the other.
+- REA (optional, specialised) can help reverse engineer binaries, apps and bundles when
   source is missing. Use it only on artifacts the user is authorized to analyze,
   and prefer project/local scope (`-s local`) so its tool list is not loaded in
-  unrelated projects. See the README for setup commands for both servers.
+  unrelated projects. Keep the pinned version until a newer one has been
+  reviewed and tested. See the README for setup commands for both servers.
 - Browser MCPs may help UI tests when the user authorizes them. They are not
   configured by this package.
-- A simplicity plugin can complement the built-in minimal-change guidance.
-  Nothing in the harness assumes one is installed or active.
 - `skill-scanner`'s automated scan needs PyYAML (via `uv` or a throwaway virtual
   environment); without it the skill falls back to a manual review.
 - `skill-creator`'s validation and eval scripts need PowerShell (Windows

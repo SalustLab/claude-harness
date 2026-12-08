@@ -1,6 +1,6 @@
 # claude-harness
 
-My portable development harness for Claude Code: sixteen reusable skills, a small
+My portable development harness for Claude Code: twelve reusable skills, a small
 instruction file and an agent-friendly installer. Clone it, ask your agent to
 review and apply it to a project or user profile, and keep your existing setup.
 
@@ -52,11 +52,11 @@ python scripts/install.py --user --check
 For Codex (user scope), add `--codex`: skills go to `~/.agents/skills`, the rules
 to a managed block in `$CODEX_HOME/AGENTS.md` (default `~/.codex`), with the same
 preview, `--apply` and `--check` steps. With `--codex`, `--config-dir` sets
-`$CODEX_HOME`. Codex gets fifteen skills (`skill-creator` is Claude-specific eval
+`$CODEX_HOME`. Codex gets eleven skills (`skill-creator` is Claude-specific eval
 tooling and Codex ships its own) and no hook; the closing gate is an instruction
 there.
 
-For Gemini / Antigravity (user scope), add `--gemini`: it shares the same fifteen
+For Gemini / Antigravity (user scope), add `--gemini`: it shares the same eleven
 skills in `~/.agents/skills` and writes the managed rule block to
 `$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`), with no hook or MCP
 changes. With `--gemini`, `--config-dir` sets `$GEMINI_CONFIG_DIR`.
@@ -93,10 +93,14 @@ not enforcement of permissions or a guarantee of correct agent behavior.
 
 ## Recommended plugin: Ponytail
 
-[Ponytail](https://github.com/DietrichGebert/ponytail) (MIT) is part of the
-harness but installed as a Claude Code plugin, not copied here. It keeps the
-simplest-complete-change discipline always on and adds `/ponytail-review`,
-`/ponytail-audit` and `/ponytail-debt`. The file installer never touches plugins. Ask your agent, after you
+[Ponytail](https://github.com/DietrichGebert/ponytail) (MIT) is an optional,
+recommended Claude Code plugin, not copied here. It keeps the
+simplest-complete-change discipline on while code is written and adds `/ponytail-review`,
+`/ponytail-audit` and `/ponytail-debt`. In a small A/B on implementation evals
+(10 runs each) it kept the pass rate at 10/10 while cost fell from US$ 2.23 to
+US$ 1.49, turns from 107 to 82 and diff lines from 230 to 170; see
+[docs/EVIDENCE.md](docs/EVIDENCE.md) for method and limits. The file installer
+never touches plugins. Ask your agent, after you
 confirm:
 
 > Read docs/INSTALL.md, section "Ponytail plugin", and install Ponytail for me.
@@ -123,11 +127,19 @@ They are recommendations only: the installer never adds or configures them.
 
 ```sh
 claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp
-claude mcp add --scope user rea -- npx -y rea-agents@6.3.0 mcp
+claude mcp add --scope local rea -- npx -y rea-agents@6.3.0 mcp
 ```
 
+Context7 also documents a no-MCP mode: `npx ctx7 setup --cli` installs a
+`find-docs` skill that calls the `ctx7` CLI (Node.js 22.13+, OAuth sign-in);
+see its [CLI docs](https://github.com/upstash/context7/blob/master/docs/clients/cli.mdx).
+Either mode serves the harness; pick one, not both.
+
 REA needs Node.js. On native Windows, wrap the command as
-`cmd /c npx -y rea-agents@6.3.0 mcp`. Context7 works without a key; an API key
+`cmd /c npx -y rea-agents@6.3.0 mcp`. The version stays pinned on purpose:
+`rea-agents` 7.0.0 is published but was not reviewed for this harness;
+move the pin only after reading its changes and testing it. Add REA at local
+or project scope in the projects that need reverse engineering. Context7 works without a key; an API key
 from its dashboard (`--header "CONTEXT7_API_KEY: <key>"`) raises rate limits.
 Keep keys in your own configuration, never in this repository. Review each
 server's documentation and license before installing, and run reverse
