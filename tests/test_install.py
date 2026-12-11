@@ -15,7 +15,7 @@ SCRIPT = ROOT / "scripts" / "install.py"
 spec = importlib.util.spec_from_file_location("harness_install", SCRIPT)
 installer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(installer)
-SKILLS = len(list(installer.SOURCE.glob("skills/*/SKILL.md")))
+SKILLS = len(list(installer.SOURCE.glob("skills/*/SKILL.md"))) - len(installer.OPTIONAL_SKILLS)
 PORTABLE = SKILLS - len(installer.NON_CLAUDE_SKIP)
 
 
@@ -294,6 +294,16 @@ class InstallTests(unittest.TestCase):
                 installer.apply_plan(self.config, plan)
         self.assertEqual(instructions.read_bytes(), b"Original rules")
         self.assertFalse(list((self.config / "skills").rglob("SKILL.md")) if (self.config / "skills").exists() else [])
+
+    def test_optional_skills_require_with_flag(self):
+        self.run_install("--apply")
+        self.assertFalse((self.config / "skills" / "text-humanizer").exists())
+        self.run_install("--check")
+        self.run_install("--with", "text-humanizer", "--apply")
+        self.assertTrue((self.config / "skills" / "text-humanizer" / "SKILL.md").is_file())
+        self.run_install("--with", "text-humanizer", "--check")
+        self.run_install("--with", "all", "--check")
+        self.run_install("--with", "nonexistent-skill", code=2)
 
 
 if __name__ == "__main__":

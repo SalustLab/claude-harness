@@ -17,6 +17,7 @@ on 2026-11-11.
 | `web-design-guidelines` | [Vercel Labs: agent-skills @ 1a2c79d](https://github.com/vercel-labs/agent-skills/tree/1a2c79d4e6c4/skills/web-design-guidelines); rules snapshot from [web-interface-guidelines @ 434b7f9](https://github.com/vercel-labs/web-interface-guidelines/tree/434b7f913646) | MIT |
 | `skill-creator`, including grader and comparator agents | [Anthropic: skill-creator @ 2c5958e](https://github.com/anthropics/skills/tree/2c5958ecac7c/skills/skill-creator) | Apache-2.0 |
 | `handoff` | [Matt Pocock: handoff @ adadb05](https://github.com/mattpocock/skills/tree/adadb05629fd/skills/productivity/handoff) | MIT |
+| `text-humanizer` | [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), [Wikipedia:Signs of AI writing/Style](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing/Style) (retrieved 2026-12-11) | CC BY-SA 4.0 |
 
 Optional, not vendored: the harness recommends the
 [`ponytail`](https://github.com/DietrichGebert/ponytail) plugin (MIT, Dietrich

@@ -14,6 +14,7 @@ SOURCE = Path(__file__).resolve().parents[1] / "claude"
 CODEX = SOURCE.parent / "codex" / "AGENTS.md"
 GEMINI = SOURCE.parent / "gemini" / "GEMINI.md"
 NON_CLAUDE_SKIP = {"skill-creator"}  # Claude-specific eval tooling; other runtimes ship their own or skip it
+OPTIONAL_SKILLS = {"text-humanizer"}  # installed only when explicitly requested with --with
 START = b"<!-- claude-harness:start -->"
 END = b"<!-- claude-harness:end -->"
 HOOK = "hooks/task-gate.py"
@@ -69,7 +70,8 @@ def settings_content(existing, destination):
 
 
 def plan_install(destination, settings_name="settings.json", rules_home=None,
-                 rules_name="AGENTS.md", adapter=CODEX, home_label="codex-home"):
+                 rules_name="AGENTS.md", adapter=CODEX, home_label="codex-home",
+                 include_optional=()):
     """Plan a Claude Code install, or with rules_home a Codex/Gemini one: skills under destination
     (~/.agents) and the instructions as a managed block in rules_home/<rules_name>."""
     # Resolve OS/user aliases above the chosen config root (e.g. macOS /var),
@@ -79,6 +81,12 @@ def plan_install(destination, settings_name="settings.json", rules_home=None,
     sources = sorted(p for p in SOURCE.rglob("*") if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc")
     if not sources or not (SOURCE / "CLAUDE.md").is_file():
         raise ValueError("Harness payload missing")
+    excluded_optional = OPTIONAL_SKILLS - set(include_optional)
+    if excluded_optional:
+        sources = [p for p in sources if not (
+            p.relative_to(SOURCE).parts[0] == "skills"
+            and p.relative_to(SOURCE).parts[1] in excluded_optional
+        )]
     plan = []
     instructions = Path("CLAUDE.md")
     if rules_home:
@@ -220,11 +228,21 @@ def main(argv=None):
     mode.add_argument("--apply", action="store_true", help="Write the displayed plan")
     mode.add_argument("--check", action="store_true", help="Read-only verification; exit 1 if files differ")
     parser.add_argument("--force", action="store_true", help="Allow replacement of conflicts; backs up existing bytes")
+    parser.add_argument("--with", dest="optional", action="append", default=[], metavar="SKILL",
+                        help=f"Include an optional skill ({', '.join(sorted(OPTIONAL_SKILLS))} or all); repeatable")
     args = parser.parse_args(argv)
     if args.config_dir and not args.user:
         parser.error("--config-dir requires --user")
     if (args.codex or args.gemini) and not args.user:
         parser.error("--codex and --gemini support --user only")
+    include_optional = set()
+    for name in args.optional:
+        if name == "all":
+            include_optional.update(OPTIONAL_SKILLS)
+        elif name in OPTIONAL_SKILLS:
+            include_optional.add(name)
+        else:
+            parser.error(f"Unknown optional skill '{name}'. Available: {', '.join(sorted(OPTIONAL_SKILLS))}, all")
     rules_home = None
     rules_name = "AGENTS.md"
     adapter = CODEX
@@ -256,7 +274,8 @@ def main(argv=None):
         for root in filter(None, (destination, rules_home)):
             if root.resolve().is_relative_to(SOURCE.parent) or SOURCE.parent.is_relative_to(root.resolve()):
                 raise ValueError("Target must be separate from the harness checkout")
-        plan = plan_install(destination, settings_name, rules_home, rules_name, adapter, home_label)
+        plan = plan_install(destination, settings_name, rules_home, rules_name, adapter, home_label,
+                            include_optional=include_optional)
         print(f"Target: {destination}")
         for relative, _, _, _, action in plan:
             if action != "SAME":

@@ -87,6 +87,18 @@ for collisions, upgrades, backup recovery, removal and optional tools.
 | `skill-creator` | Create, validate and evaluate skills with this harness's conventions. | [Anthropic](https://github.com/anthropics/skills/tree/2c5958ecac7c/skills/skill-creator) |
 | `handoff` | Manual `/handoff`: compact the conversation into a handoff document for another agent, naming skills in a runtime-neutral way. | [Matt Pocock](https://github.com/mattpocock/skills/tree/adadb05629fd/skills/productivity/handoff) |
 
+### Optional skills
+
+Not installed by default, so they do not add to startup context unless requested. Add `--with <name>` (or `--with all`) to any `install.py` command (Claude Code, Codex or Antigravity):
+
+```sh
+python scripts/install.py --user --with text-humanizer --apply
+```
+
+| Skill | Purpose | Original source |
+|---|---|---|
+| `text-humanizer` | Rewrite or audit AI-generated prose so it reads like natural, grounded human writing. | [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) |
+
 All of the above skills were modified by me to work better together, with this harness.
 They're not the same as their original versions.
 The harness reuses the project's language, conventions and authorization.

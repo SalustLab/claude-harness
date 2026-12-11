@@ -27,6 +27,10 @@ python scripts/install.py --project /path/to/existing-project --apply
 python scripts/install.py --project /path/to/existing-project --check
 ```
 
+Optional skills (such as `text-humanizer`) are skipped by default. Pass
+`--with text-humanizer` (or `--with all`) on preview, `--apply` and `--check`
+to include them.
+
 The output reports paths and actions, not file contents or credentials:
 
 - `ADD`: a missing file.
