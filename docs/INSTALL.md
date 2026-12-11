@@ -11,7 +11,7 @@ actual environment and project requirements. Do not infer tracker names,
 deployment flow, database access or permissions from this package.
 
 The installer adds a managed block to the destination's `.claude/CLAUDE.md` (or
-user-config `CLAUDE.md`), copies twelve skill directories including licenses
+user-config `CLAUDE.md`), copies thirteen skill directories including licenses
 and the `hooks/task-gate.py` Stop hook, and merges one hook entry into
 `settings.json` (user scope) or `settings.local.json` (project scope). The entry
 uses absolute paths to the installing Python and the hook; rerun the installer
@@ -26,10 +26,6 @@ python scripts/install.py --project /path/to/existing-project
 python scripts/install.py --project /path/to/existing-project --apply
 python scripts/install.py --project /path/to/existing-project --check
 ```
-
-Optional skills (such as `text-humanizer`) are skipped by default. Pass
-`--with text-humanizer` (or `--with all`) on preview, `--apply` and `--check`
-to include them.
 
 The output reports paths and actions, not file contents or credentials:
 
@@ -78,7 +74,7 @@ and any customizations. Recover earlier same-named skills from the backups.
 
 ## Runtime verification
 
-Restart Claude Code and run `/skills`. Check the twelve names, then try a small
+Restart Claude Code and run `/skills`. Check the thirteen names, then try a small
 read-only request to map part of your project. `--check` proves files match; it
 does not authenticate Claude Code, prove tool availability or test model behavior.
 Where the host provides a different skill-loading tool, adapt the invocation
@@ -101,7 +97,7 @@ only when that folder holds a configured marker. Restart Codex and check `/skill
 ## Antigravity and Gemini CLI
 
 `python scripts/install.py --user --gemini` (then `--apply`, `--check`) installs the
-same eleven skills in `~/.agents/skills` (shared with Codex, without duplicating
+same twelve skills in `~/.agents/skills` (shared with Codex, without duplicating
 skill folders) and writes `claude/CLAUDE.md` plus `gemini/GEMINI.md` as one
 managed block in `$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`, the
 Antigravity global rules file); text outside the block stays. No hook, plugin or

@@ -1,5 +1,6 @@
 ---
 name: text-humanizer
+disable-model-invocation: true
 description: Rewrite or audit AI-generated prose so it reads like natural, grounded human writing, based on Wikipedia's Signs of AI writing taxonomy (content inflation, superficial participle analysis, vague associations, negative parallelisms, AI vocabulary across 2023-2026 models, rule-of-three padding, copula avoidance, formatting and punctuation tells, and chatbot disclaimers or artifacts). Use whenever the user asks to humanize text, remove AI tone, make copy sound more natural, polish an LLM draft, or check whether a text reads like AI; PT - "humaniza esse texto", "tira a cara de IA", "deixa mais natural", "reescreve sem parecer ChatGPT", "parece escrito por IA?". Not for reviewing code diffs (diff-review), UI/UX reviews (web-design-guidelines), or claiming guaranteed AI-detector evasion.
 argument-hint: "[text, file path, or mode: rewrite|audit]"
 license: LICENSE

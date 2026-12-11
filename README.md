@@ -1,6 +1,6 @@
 # claude-harness
 
-My portable development harness for Claude Code: twelve reusable skills, a small
+My portable development harness for Claude Code: thirteen reusable skills, a small
 instruction file and an agent-friendly installer. Clone it, ask your agent to
 review and apply it to a project or user profile, and keep your existing setup.
 
@@ -52,11 +52,11 @@ python scripts/install.py --user --check
 For Codex (user scope), add `--codex`: skills go to `~/.agents/skills`, the rules
 to a managed block in `$CODEX_HOME/AGENTS.md` (default `~/.codex`), with the same
 preview, `--apply` and `--check` steps. With `--codex`, `--config-dir` sets
-`$CODEX_HOME`. Codex gets eleven skills (`skill-creator` is Claude-specific eval
+`$CODEX_HOME`. Codex gets twelve skills (`skill-creator` is Claude-specific eval
 tooling and Codex ships its own) and no hook; the closing gate is an instruction
 there.
 
-For Antigravity (user scope), add `--gemini`: it shares the same eleven
+For Antigravity (user scope), add `--gemini`: it shares the same twelve
 skills in `~/.agents/skills` and writes the managed rule block to
 `$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`, Antigravity's global
 rules), with no hook or MCP changes. With `--gemini`, `--config-dir` sets that
@@ -86,18 +86,7 @@ for collisions, upgrades, backup recovery, removal and optional tools.
 | `skill-scanner` | Audit an external skill before importing or updating it. | [Sentry](https://github.com/getsentry/skills/tree/e94f22214528/skills/skill-scanner) |
 | `skill-creator` | Create, validate and evaluate skills with this harness's conventions. | [Anthropic](https://github.com/anthropics/skills/tree/2c5958ecac7c/skills/skill-creator) |
 | `handoff` | Manual `/handoff`: compact the conversation into a handoff document for another agent, naming skills in a runtime-neutral way. | [Matt Pocock](https://github.com/mattpocock/skills/tree/adadb05629fd/skills/productivity/handoff) |
-
-### Optional skills
-
-Not installed by default, so they do not add to startup context unless requested. Add `--with <name>` (or `--with all`) to any `install.py` command (Claude Code, Codex or Antigravity):
-
-```sh
-python scripts/install.py --user --with text-humanizer --apply
-```
-
-| Skill | Purpose | Original source |
-|---|---|---|
-| `text-humanizer` | Rewrite or audit AI-generated prose so it reads like natural, grounded human writing. | [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) |
+| `text-humanizer` | Manual `/text-humanizer`: rewrite or audit AI-generated prose so it reads like natural, grounded human writing. | [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) |
 
 All of the above skills were modified by me to work better together, with this harness.
 They're not the same as their original versions.
