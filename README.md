@@ -1,6 +1,6 @@
 # claude-harness
 
-My portable development harness for Claude Code: thirteen reusable skills, a small
+My portable development harness for Claude Code: fourteen reusable skills, a small
 instruction file and an agent-friendly installer. Clone it, ask your agent to
 review and apply it to a project or user profile, and keep your existing setup.
 
@@ -52,11 +52,11 @@ python scripts/install.py --user --check
 For Codex (user scope), add `--codex`: skills go to `~/.agents/skills`, the rules
 to a managed block in `$CODEX_HOME/AGENTS.md` (default `~/.codex`), with the same
 preview, `--apply` and `--check` steps. With `--codex`, `--config-dir` sets
-`$CODEX_HOME`. Codex gets twelve skills (`skill-creator` is Claude-specific eval
+`$CODEX_HOME`. Codex gets thirteen skills (`skill-creator` is Claude-specific eval
 tooling and Codex ships its own) and no hook; the closing gate is an instruction
 there.
 
-For Antigravity (user scope), add `--gemini`: it shares the same twelve
+For Antigravity (user scope), add `--gemini`: it shares the same thirteen
 skills in `~/.agents/skills` and writes the managed rule block to
 `$GEMINI_CONFIG_DIR/GEMINI.md` (default `~/.gemini/config`, Antigravity's global
 rules), with no hook or MCP changes. With `--gemini`, `--config-dir` sets that
@@ -85,11 +85,16 @@ for collisions, upgrades, backup recovery, removal and optional tools.
 | `release-readiness` | Check with evidence whether a task is done and whether changes are ready to deliver. | Original |
 | `skill-scanner` | Audit an external skill before importing or updating it. | [Sentry](https://github.com/getsentry/skills/tree/e94f22214528/skills/skill-scanner) |
 | `skill-creator` | Create, validate and evaluate skills with this harness's conventions. | [Anthropic](https://github.com/anthropics/skills/tree/2c5958ecac7c/skills/skill-creator) |
+| `prompt-engineer` | Write, diagnose or adapt a prompt for another agent. Drafting stays read-only. | Original |
 | `handoff` | Manual `/handoff`: compact the conversation into a handoff document for another agent, naming skills in a runtime-neutral way. | [Matt Pocock](https://github.com/mattpocock/skills/tree/adadb05629fd/skills/productivity/handoff) |
 | `text-humanizer` | Manual `/text-humanizer`: rewrite or audit AI-generated prose so it reads like natural, grounded human writing. | [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) |
 
-All of the above skills were modified by me to work better together, with this harness.
-They're not the same as their original versions.
+For example, ask `prompt-engineer` to "write a prompt for Codex to audit
+the local diff" or "adapte este prompt do Claude Code para o Gemini".
+It returns the prompt and leaves the audit to the recipient. See the
+[four evaluation cases and scoring guide](docs/PROMPT-ENGINEER-EVALS.md).
+
+The adapted skills differ from their upstream versions.
 The harness reuses the project's language, conventions and authorization.
 Skills can be selected automatically or invoked explicitly. They are guidance,
 not enforcement of permissions or a guarantee of correct agent behavior.
@@ -179,7 +184,7 @@ this public repository.
 
 Measured on Claude Code CLI (`-p`, Sonnet, median of 3 runs with zero spread via `scripts/measure-context.ps1`):
 
-- **This release (retired skills):** startup overhead over the clean platform stays flat at about `3.6k` first-request API tokens (`3,638 → 3,596`); `CLAUDE.md` grows `1.3k → 1.6k` with the rules it absorbed and the skill listing shrinks `2.0k → 1.7k` (9 model-invocable skills). Isolated evals: skill `37/38 → 38/38` (`5.37M → 5.34M` tokens), behavioral `14/14 → 14/14` (`3.20M → 2.96M`).
+- **Retired-skills measurement (before `prompt-engineer`):** startup overhead over the clean platform stays flat at about `3.6k` first-request API tokens (`3,638 → 3,596`); `CLAUDE.md` grows `1.3k → 1.6k` with the rules it absorbed and the skill listing shrinks `2.0k → 1.7k` (9 model-invocable skills). Isolated evals: skill `37/38 → 38/38` (`5.37M → 5.34M` tokens), behavioral `14/14 → 14/14` (`3.20M → 2.96M`).
 - **Harness startup overhead (versioned payload, router removal release):** `4.3k → 3.4k` tokens (`/context` delta over clean platform: `1.3k` `CLAUDE.md` + `2.1k` listing for 11 model-invocable skills; `+3.6k` first-request API tokens). Removing the 220-line router also eliminates its per-task load.
 - **Task consumption (isolated evals, 2 runs each):** skill evals dropped from `6.11M` to `5.22M` tokens (`−14.5%`, `$7.65 → $6.50`, `35/38 → 37/38`), and behavioral evals dropped from `3.36M` to `2.33M` tokens (`−30.7%`, `$3.25 → $2.69`, `10/14 → 13/14`).
 - **Platform and environment (separate from harness):** most of a session's startup window comes from the host platform, interactive/desktop surfaces, synced account skills and MCP schemas. Scoping MCP servers to the projects that need them and enabling deferred loading (`alwaysLoad: false`) reduces startup context further without changing the harness.

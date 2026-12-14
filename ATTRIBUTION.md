@@ -19,6 +19,14 @@ on 2026-11-11.
 | `handoff` | [Matt Pocock: handoff @ adadb05](https://github.com/mattpocock/skills/tree/adadb05629fd/skills/productivity/handoff) | MIT |
 | `text-humanizer` | [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), [Wikipedia:Signs of AI writing/Style](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing/Style) (retrieved 2026-12-11) | CC BY-SA 4.0 |
 
+`prompt-engineer` is original MIT-licensed harness work. Its design draws
+on the distinction between prompt creation, repair and adaptation in
+[Prompt Master](https://github.com/nidhinjs/prompt-master), the modular
+guides in [albert-mr/promptify](https://github.com/albert-mr/promptify)
+and the use of local context in
+[tolimarchuk/promptify-skill](https://github.com/tolimarchuk/promptify-skill).
+It bundles no files from those projects.
+
 Optional, not vendored: the harness recommends the
 [`ponytail`](https://github.com/DietrichGebert/ponytail) plugin (MIT, Dietrich
 Gebert); it is installed separately by the user's choice.

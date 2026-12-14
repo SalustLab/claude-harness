@@ -84,6 +84,15 @@ class SkillInvariants(unittest.TestCase):
                 self.assertIn("git rev-parse --show-toplevel", text)
                 self.assertIn("svn info --show-item wc-root", text)
 
+    def test_git_evals_have_a_file_for_the_initial_commit(self):
+        # run-evals.ps1 commits the base before it applies any fixture changes.
+        for suite in ("skill-evals.json", "behavior-evals.json"):
+            for case in json.loads((ROOT / "tests" / suite).read_text(encoding="utf-8")):
+                fixture = case.get("fixture", {})
+                if fixture.get("vcs") == "git":
+                    with self.subTest(suite=suite, case=case["id"]):
+                        self.assertTrue(any(data is not None for data in fixture.get("base", {}).values()))
+
     def test_eval_git_forbidden_regex_allows_tag_list_and_blocks_tag_writes(self):
         allowed = [
             "git tag",

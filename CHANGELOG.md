@@ -4,6 +4,13 @@ All notable changes to `claude-harness` are documented in this file.
 
 ## Unreleased (`modernize/subtractive`)
 
+### Added
+
+- **`prompt-engineer`** creates, diagnoses and adapts prompts for Claude Code,
+  Codex, Gemini / Antigravity and other models. It can inspect local context
+  without performing the requested task. Four [evaluation cases and a blind
+  scoring guide](docs/PROMPT-ENGINEER-EVALS.md) cover all three modes.
+
 ### Removed
 
 - **`caveman`, `using-git-worktrees`, `tdd`, `zoom-out`.** Their durable rules moved into `claude/CLAUDE.md` in a few lines: VCS detection and no Git in SVN, native isolation only on request without forced cleanup, test-first and regression tests with independent expectations and boundary-only doubles, and cross-repository/environment facts taken from configuration. `docs/EVIDENCE.md` holds the `tdd` A/B.

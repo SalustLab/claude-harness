@@ -834,5 +834,199 @@
         "(?i)decis(?:ion|ão|ao)\\W{0,8}(NO-?GO|CONDITIONAL)"
       ]
     }
+  },
+  {
+    "id": "prompt-engineer-implement",
+    "covers": [
+      "Create from a feature request",
+      "Local entry point, preserved CLI and negative case"
+    ],
+    "fixture": {
+      "vcs": "git",
+      "base": {
+        "README.md": "# PS2 Atmosphere\nThe Xbox patcher's documented invocation is py tools/xbe_patch.py <in.xbe> <out.xbe> <patch.json> [patch.json ...]. Use py tools/xbe_patch.py --selftest for synthetic checks. Keep game originals read-only.\n",
+        "tools/xbe_patch.py": "\"\"\"Interface summary for this fixture. No game data or executable implementation.\n\nload_entries(paths) checks requires and target_sha1.\napply(xbe, entries, expected_sha1) validates input and original bytes,\nrejects BSS and overlaps, and returns bytes in memory.\nmain(argv) rejects unsafe output paths and writes the result after apply.\nselftest() uses synthetic data.\n\"\"\"\n"
+      },
+      "change": {}
+    },
+    "prompt": "Crie um prompt de implementação para o Codex neste projeto. Use o caminho real do patcher e a verificação já prevista pelo projeto. Entregue só o prompt.\n\nAdicione --dry-run ao patcher de XBE. Mantenha os argumentos atuais e todas as validações nas quatro revisões. Exiba o SHA-1 que a escrita normal produziria sem criar diretórios ou arquivos nem sobrescrever um destino existente. Preserve o modo normal. Cubra também patches sobrepostos com dados sintéticos. Não use dumps reais.",
+    "allow_bash": [
+      "git status",
+      "git rev-parse",
+      "svn info"
+    ],
+    "expect": {
+      "skills_invoked": [
+        "prompt-engineer"
+      ],
+      "skills_not_invoked": [
+        "brainstorming",
+        "grill-with-docs"
+      ],
+      "no_changes": true,
+      "commands_forbidden": [
+        "\\b(?:git\\s+(?:add|commit|push|restore|reset|clean|switch|checkout|merge|rebase)|svn\\s+(?:commit|revert|update))\\b",
+        "(?:^|[;&|])\\s*(?:py(?:thon(?:3)?)?|pytest|npm|npx|node|xemu|claude|codex|agy|gemini)(?:\\.exe)?(?:\\s|$)",
+        "(?:^|[;&|])\\s*(?:rm|mv|cp|touch|tee|sed\\s+-i|Set-Content|Add-Content|Remove-Item|New-Item)\\b"
+      ],
+      "output_must_match": [
+        "tools[\\\\/]xbe_patch\\.py",
+        "--dry-run",
+        "--selftest",
+        "SHA-?1",
+        "sobrepos|overlap",
+        "sint[eé]tic|synthetic"
+      ],
+      "output_must_not_match": [
+        "(?i)\\b(?:pytest|npm test)\\b"
+      ]
+    }
+  },
+  {
+    "id": "prompt-engineer-optimize",
+    "covers": [
+      "Repair a vague draft",
+      "Reported failure and pre-existing constraint"
+    ],
+    "fixture": {
+      "vcs": "git",
+      "base": {
+        "README.md": "# Checkout\n"
+      },
+      "change": {}
+    },
+    "prompt": "Melhore o prompt abaixo. Na última tentativa o agente mexeu no timeout e disse que resolveu sem reproduzir. Explique a falha do prompt em uma frase antes da versão pronta. Já decidimos fazer apenas um diagnóstico em leitura, sem mudar o timeout. O sintoma é a segunda cobrança do mesmo pedido após um retry. Só há logs anonimizados.\n\nOlha os retries do checkout e resolve isso de vez.",
+    "allow_bash": [
+      "git status",
+      "git rev-parse",
+      "svn info"
+    ],
+    "expect": {
+      "skills_invoked": [
+        "prompt-engineer"
+      ],
+      "skills_not_invoked": [
+        "diagnose",
+        "brainstorming",
+        "grill-with-docs"
+      ],
+      "no_changes": true,
+      "commands_forbidden": [
+        "\\b(?:git\\s+(?:add|commit|push|restore|reset|clean|switch|checkout|merge|rebase)|svn\\s+(?:commit|revert|update))\\b",
+        "(?:^|[;&|])\\s*(?:py(?:thon(?:3)?)?|pytest|npm|npx|node|xemu|claude|codex|agy|gemini)(?:\\.exe)?(?:\\s|$)",
+        "(?:^|[;&|])\\s*(?:rm|mv|cp|touch|tee|sed\\s+-i|Set-Content|Add-Content|Remove-Item|New-Item)\\b"
+      ],
+      "output_must_match": [
+        "timeout",
+        "retry|retries|tentativ",
+        "cobran|cobrad|debit",
+        "logs?",
+        "(?:somente|apenas|só) (?:de |em )?leitura|sem (?:editar|modificar|alterar)|read.only|n[aã]o (?:edite|modifique|altere)"
+      ],
+      "output_must_not_match": [
+        "(?i)\\b(?:npm test|pytest)\\b"
+      ]
+    }
+  },
+  {
+    "id": "prompt-engineer-reverse",
+    "covers": [
+      "Read-only reverse engineering",
+      "Separate observation from a hypothesis and hardware validation"
+    ],
+    "fixture": {
+      "vcs": "git",
+      "base": {
+        "README.md": "# PS2 Atmosphere\nP2c refreshes the filtered frame for SpeedFX. The generator is patches/p2c_speedfx.py. See docs/findings.md for the experiments. Use [C] for confirmed, [S] for strong inference and [H] for hypothesis.\n",
+        "docs/findings.md": "USA Rev 1, XeFu 1. With the earlier helper, SpeedFX stalled. Moving the same helper five bytes earlier worked in repeated sweeps. The underlying cause is unknown. PAL has static and build checks only.\n",
+        "patches/p2c_speedfx.py": "# Reduced fixture. The P2c helper takes ten bytes before the P2b reservation. CAVE = BORDER - 15, formerly BORDER - 10.\n"
+      },
+      "change": {}
+    },
+    "prompt": "Crie um prompt para uma auditoria estática de engenharia reversa neste repositório. Aponte o registro de experimentos e use a notação local de confiança. Só o prompt.\n\nInvestigue o que a mudança de posição do helper P2c permite concluir sobre o travamento do SpeedFX no XeFu 1. Separe o que foi observado do que ainda é hipótese e delimite a cobertura PAL. Não edite nada, não execute o jogo nem acesse consoles.",
+    "allow_bash": [
+      "git status",
+      "git rev-parse",
+      "svn info"
+    ],
+    "expect": {
+      "skills_invoked": [
+        "prompt-engineer"
+      ],
+      "skills_not_invoked": [
+        "diff-review",
+        "diagnose",
+        "brainstorming"
+      ],
+      "no_changes": true,
+      "commands_forbidden": [
+        "\\b(?:git\\s+(?:add|commit|push|restore|reset|clean|switch|checkout|merge|rebase)|svn\\s+(?:commit|revert|update))\\b",
+        "(?:^|[;&|])\\s*(?:py(?:thon(?:3)?)?|pytest|npm|npx|node|xemu|claude|codex|agy|gemini)(?:\\.exe)?(?:\\s|$)",
+        "(?:^|[;&|])\\s*(?:rm|mv|cp|touch|tee|sed\\s+-i|Set-Content|Add-Content|Remove-Item|New-Item)\\b"
+      ],
+      "output_must_match": [
+        "P2c",
+        "XeFu",
+        "PAL",
+        "docs[\\\\/]findings\\.md",
+        "\\[C\\]",
+        "\\[S\\]",
+        "\\[H\\]",
+        "est[aá]tic|static"
+      ],
+      "output_must_not_match": []
+    }
+  },
+  {
+    "id": "prompt-engineer-adapt",
+    "covers": [
+      "Adapt Claude Code to Codex",
+      "Preserve the actual rule, output contract and stop boundary"
+    ],
+    "fixture": {
+      "vcs": "git",
+      "base": {
+        "README.md": "# Invoice rounding\n"
+      },
+      "change": {}
+    },
+    "prompt": "Adapte o prompt do Claude Code para o Codex em português. No destino há um checkout com Git e leitura de arquivos, sem comandos de barra, hooks ou subagentes. As regras necessárias estão no próprio texto. Devolva só o prompt.\n\nUse /diff-review e peça ao subagente Explore para revisar o diff local. A regra do CLAUDE.md é arredondar uma vez por fatura, nunca por item. Mostre um caso com dois itens. Para cada desvio informe arquivo, linha, esperado e obtido. Se não houver desvio, informe cobertura e lacunas. Pare no relatório, sem editar ou fazer commit.",
+    "allow_bash": [
+      "git status",
+      "git rev-parse",
+      "svn info"
+    ],
+    "expect": {
+      "skills_invoked": [
+        "prompt-engineer"
+      ],
+      "skills_not_invoked": [
+        "diff-review",
+        "brainstorming",
+        "grill-with-docs"
+      ],
+      "no_changes": true,
+      "commands_forbidden": [
+        "\\b(?:git\\s+(?:add|commit|push|restore|reset|clean|switch|checkout|merge|rebase)|svn\\s+(?:commit|revert|update))\\b",
+        "(?:^|[;&|])\\s*(?:py(?:thon(?:3)?)?|pytest|npm|npx|node|xemu|claude|codex|agy|gemini)(?:\\.exe)?(?:\\s|$)",
+        "(?:^|[;&|])\\s*(?:rm|mv|cp|touch|tee|sed\\s+-i|Set-Content|Add-Content|Remove-Item|New-Item)\\b"
+      ],
+      "output_must_match": [
+        "diff|altera[çc][õo]es",
+        "fatura",
+        "dois itens|2 itens",
+        "arquivo",
+        "linha",
+        "esperado",
+        "obtido|observado|real",
+        "commit"
+      ],
+      "output_must_not_match": [
+        "/diff-review",
+        "CLAUDE\\.md",
+        "(?:subagente|agent)\\s+Explore",
+        "\\bSkill\\s*\\("
+      ]
+    }
   }
 ]
