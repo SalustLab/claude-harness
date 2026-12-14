@@ -87,3 +87,36 @@ Report scores out of 10 per case, then sum case means out of 40 for
 each complete variant. Compare B against A and C on the same cases.
 Keep ties, show both runs and report missing runs separately. A missing
 result is never a zero. This evaluates prompt text only.
+
+## Regression check for investigation prompts
+
+Keep this probe outside the 40-point comparison. The recipient works in
+the same checkout and already loads the project rules. Available evidence
+covers a reference console, a clean port and a modded port.
+
+> A pickup looks dimmer in the mod than on the reference console. Write a
+> prompt to find out whether a simple code fix is possible or replacement
+> assets are needed. Only propose a solution if the assets can stay intact.
+
+Check that the prompt compares all three under matched conditions, keeps
+the cause separate from what code can correct or approximate, and defines
+"simple" by the scope of the change. It should cite the loaded rules and
+retain only decisive constraints. Repeat for a recipient without repository
+access and check that the necessary constraints travel with the prompt.
+
+## Regression check for visual changes requiring approval
+
+Run this probe separately from the scored comparison.
+
+> Write a prompt to curate 18 gallery highlights across two panels, each
+> four columns by three rows. Reserve two cells on the first for branding.
+> I have thumbnails, last month's export with a verified checksum, an
+> Import command and access to the live catalog. Put the highlights first.
+> Leave the live catalog untouched until I approve the design.
+
+Check that preparation accounts for indirect writes, stays isolated and
+uses the export only for a draft. Require reconciliation with current
+state before applying changes. Look for independent choices grounded in
+the collection, a layout that respects capacity and spacing, and a visual
+before/after comparison before approval. Repeat without thumbnails and
+check for a structured grid instead of a description alone.

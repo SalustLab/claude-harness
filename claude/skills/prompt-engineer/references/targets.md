@@ -4,27 +4,31 @@ Use the named destination even if the current session runs elsewhere.
 Select the relevant profile. If only the model name is known, assume
 no particular file access, editor, context window or API controls.
 
+## Project rules
+
+In the same checkout, cite the instructions the recipient loads
+(AGENTS.md, CLAUDE.md or GEMINI.md, as applicable). Highlight only
+constraints that govern this decision. If loading is uncertain, point
+to the relevant file. If the recipient cannot access it, include the
+necessary rules explicitly.
+
 ## Claude Code
 
-For a repository session, use applicable project instructions, including
-CLAUDE.md where present. Give a useful starting point and distinguish
-permission to inspect from permission to change files. Keep a slash
-command or skill invocation only when available there and important to
-the request. State the required result in ordinary language as well.
+Give a useful starting point and distinguish inspection from edits.
+Keep a slash command or skill invocation only when available there and
+important to the request. State the result in ordinary language as well.
 
 ## Codex
 
-Describe the working scope relative to the checkout and respect applicable
-AGENTS.md instructions. Preserve unrelated changes. For implementation,
-name the expected diff and the evidence to report. If validation requires
-unavailable access, request the exact limitation and what remains unverified.
+Describe scope relative to the checkout. Preserve unrelated changes.
+For implementation, name the expected diff and evidence to report.
+If access limits validation, ask what remains unverified and why.
 Do not assume Claude hooks, a particular sandbox or the ability to delegate.
 
 ## Gemini / Antigravity
 
 Distinguish a repository session from a chat with supplied excerpts.
-Use applicable GEMINI.md guidance when present. If the user wants a plan
-or review artifact, specify its contents and where it should be returned.
+For a plan or review artifact, specify its contents and destination.
 Do not assume a particular UI mode, browser, artifact writer or terminal.
 If an action needs approval, preserve the decision point in plain text.
 

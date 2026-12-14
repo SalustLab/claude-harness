@@ -9,6 +9,9 @@ without a new run.
 | --- | --- | --- |
 | Produces a plan when code was wanted | Does "suggest" compete with "implement"? | Name the deliverable and what the recipient may change. |
 | Edits during a review | Does "address issues" invite fixes? | Request findings and stop before edits. |
+| Preparation changes live state | Does the approval rule cover only the final save? | Check side effects before setup, import or reads and isolate the draft. |
+| A verified backup overwrites newer work | Was only the checksum checked? | Reconcile with live state before applying changes. |
+| The user must imagine the layout | Is approval based on a list alone? | Show the current and proposed layouts at the actual grid dimensions. |
 | Reopens a decision | Is the chosen option buried in history? | State the choice and the remaining question separately. |
 | Reports success despite the bug | Could a superficial check pass? | Give the failing input and expected observation. |
 | Guesses a path or command | Is a concrete example mistaken for a fact? | Point to the actual source or let the agent locate the project's equivalent. |

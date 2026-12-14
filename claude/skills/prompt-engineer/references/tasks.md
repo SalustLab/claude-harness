@@ -1,7 +1,6 @@
 # Engineering tasks
 
-Select the section that matches the requested deliverable. Combine
-sections only when the user requests more than one outcome.
+Use the requested deliverable to set the stopping point.
 
 ## Implementation
 
@@ -33,17 +32,61 @@ meaningful stage. For an open trade-off, ask for a recommendation tied to
 the user's constraints. Include rollback only where relevant. Finish with
 a usable plan and unresolved decisions. Do not start implementation.
 
-## Debugging
+## Preparation before approval
 
-Preserve the exact symptom and known-good comparison. Ask for the smallest
-permitted observation that distinguishes competing causes. Compare the
-same input and environment where possible. If the baseline also fails,
-revisit the attribution before chasing a change-specific explanation.
-For diagnosis alone, stop at a supported cause or the next discriminating
-check. For an authorized fix, require a regression check on the original
-failure and confirm that nearby behavior still works.
+If writes require approval, protect the live target from the first call.
+Before initialization, import or a read, check for side effects such as
+creating files, updating metadata or triggering a sync. Until explicit
+approval, prepare in memory or on an isolated copy with no live effects.
+If isolation is uncertain, stop before the call and explain the risk.
 
-## Reverse engineering
+## Backups and snapshots
+
+A matching checksum verifies integrity against a known digest. Freshness
+requires comparison with the live state. Use older snapshots only for
+preliminary planning. Before a final or irreversible change, capture the
+current state or reconcile the snapshot with it. If that is impossible,
+stop at the draft. If differences affect an approved plan, show the
+revision and get approval again before applying it.
+
+## Visual layout and curation
+
+Let the recipient choose groupings and highlights without asking the user
+to rank each item. Honor known preferences. Otherwise use observable
+criteria such as usage data, thematic fit or visual contrast. Compose
+within the actual grid, reserved space and capacity, balancing density
+and whitespace.
+
+Require a visual comparison of the current and proposed layouts before
+approval. Render both with the real assets when available. Otherwise
+show labeled grids or maps with occupied, reserved and empty positions
+so the user can judge the composition and verify that everything fits.
+
+## Fix feasibility
+
+Separate the cause, the feasible remedies and the recommended strategy.
+An asset difference may be correctable in code at runtime. A data change
+may also work around a code defect. Assess each allowed route on its
+evidence, distinguishing a full fix from a partial workaround. Propose
+a strategy only if requested and its conditions are met.
+
+## Debugging and reverse engineering
+
+Preserve the known baseline. When a reference, a clean baseline and a
+modified version exist, require all three under matched conditions.
+Compare the same input on the reference and clean version to identify
+pre-existing differences, then on clean and modified versions to isolate
+regressions. If evidence is missing, name the comparison needed and
+leave attribution open.
+
+### Debugging
+
+Preserve the exact symptom. Ask for the smallest permitted observation
+that distinguishes competing causes. For diagnosis alone, stop at a
+supported cause or the next discriminating check. For an authorized
+fix, verify the original failure is gone and nearby behavior still works.
+
+### Reverse engineering
 
 Identify the artifact and revision, the question and the permitted evidence.
 Keep originals intact. Distinguish static observations from runtime traces

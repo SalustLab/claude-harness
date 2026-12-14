@@ -82,9 +82,11 @@ examples, thresholds and rejected approaches that
 constrain the work. Distinguish a requirement from a
 suggestion and a symptom from a cause.
 
-Replace "as above" with the relevant fact or an accessible
-source. Keep only the context the recipient needs. Omit
-secrets, machine-specific details and unrelated history.
+Replace "as above" with a fact or accessible source.
+Refer to project rules the recipient already loads.
+Repeat only constraints that affect the decision or
+permissions. Omit secrets, machine-specific details
+and unrelated history.
 
 ### Optional local grounding
 
@@ -128,20 +130,24 @@ visible in the prompt. Keep settled choices closed.
 
 ## Shape the task for the recipient
 
-Read [task patterns](references/tasks.md) for complex engineering work
-or when the boundary between investigation, planning and action matters.
-Use only the applicable section.
+Read [task patterns](references/tasks.md) for debugging, reverse
+engineering, feasibility questions, complex work, unclear scope,
+visual layout or curation, writes requiring approval, or changes
+based on backups or snapshots.
+Use only the relevant sections.
 
-Lead with the requested action and outcome. Add
-constraints only where they affect a decision. For a
-larger task, separate inputs, permitted changes and
-evidence if that makes the work easier to follow.
+Lead with the action and outcome. For larger tasks,
+separate inputs, permitted changes and evidence as needed.
 
-Select a check that would distinguish success from a
-plausible failure. Use the user's worked example or an
-existing invariant when available. Avoid arbitrary
-performance targets, ceremony and repeated checks. Reuse
-valid evidence for unchanged scope.
+Give "simple", "quick" or "complex" an observable meaning.
+For example, distinguish a local parameter adjustment
+from adding a pipeline stage. For "quick", identify the
+effort or runtime being compared. Use agreed limits or
+label a working criterion. Never invent a deadline.
+
+Choose a check that distinguishes success from a plausible
+failure. Prefer a worked example or existing invariant.
+Reuse valid evidence for unchanged scope.
 
 Make completion observable. For a small request the output
 can be the entire stopping condition. For uncertain work
