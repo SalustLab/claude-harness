@@ -1,5 +1,6 @@
 ---
 name: prompt-engineer
+disable-model-invocation: true
 description: Use whenever the user wants a prompt written, checked, improved, diagnosed or adapted, even a one-line prompt, a draft that may need no changes or a port whose source prompt is missing from another chat (ask for the text directly without searching other chats). "Write a prompt for Codex", "why did this prompt fail?", "port this prompt to Claude Code", "cria um prompt", "otimize este prompt", "adapte para o Gemini". Skip requests to use a prompt now, review a change (diff-review), debug code (diagnose), design a feature (brainstorming), settle domain choices (grill-with-docs), create a skill or write a handoff.
 license: LICENSE
 metadata:

@@ -85,11 +85,11 @@ for collisions, upgrades, backup recovery, removal and optional tools.
 | `release-readiness` | Check with evidence whether a task is done and whether changes are ready to deliver. | Original |
 | `skill-scanner` | Audit an external skill before importing or updating it. | [Sentry](https://github.com/getsentry/skills/tree/e94f22214528/skills/skill-scanner) |
 | `skill-creator` | Create, validate and evaluate skills with this harness's conventions. | [Anthropic](https://github.com/anthropics/skills/tree/2c5958ecac7c/skills/skill-creator) |
-| `prompt-engineer` | Write, diagnose or adapt a prompt for another agent. Drafting stays read-only. | Original |
+| `prompt-engineer` | Manual `/prompt-engineer`: write, diagnose or adapt a prompt for another agent. Drafting stays read-only. | Original |
 | `handoff` | Manual `/handoff`: compact the conversation into a handoff document for another agent, naming skills in a runtime-neutral way. | [Matt Pocock](https://github.com/mattpocock/skills/tree/adadb05629fd/skills/productivity/handoff) |
 | `text-humanizer` | Manual `/text-humanizer`: rewrite or audit AI-generated prose so it reads like natural, grounded human writing. | [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) |
 
-For example, ask `prompt-engineer` to "write a prompt for Codex to audit
+For example, invoke `/prompt-engineer` to "write a prompt for Codex to audit
 the local diff" or "adapte este prompt do Claude Code para o Gemini".
 It returns the prompt and leaves the audit to the recipient. See the
 [evaluation cases and comparison guide](docs/PROMPT-ENGINEER-EVALS.md).
