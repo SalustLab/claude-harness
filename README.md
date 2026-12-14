@@ -92,7 +92,7 @@ for collisions, upgrades, backup recovery, removal and optional tools.
 For example, ask `prompt-engineer` to "write a prompt for Codex to audit
 the local diff" or "adapte este prompt do Claude Code para o Gemini".
 It returns the prompt and leaves the audit to the recipient. See the
-[four evaluation cases and scoring guide](docs/PROMPT-ENGINEER-EVALS.md).
+[evaluation cases and comparison guide](docs/PROMPT-ENGINEER-EVALS.md).
 
 The adapted skills differ from their upstream versions.
 The harness reuses the project's language, conventions and authorization.

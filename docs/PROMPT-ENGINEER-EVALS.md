@@ -1,75 +1,100 @@
 # Evaluating `prompt-engineer`
 
-Use the four `prompt-engineer-*` cases in [the skill suite](../tests/skill-evals.json). The Git
-fixtures are small, non-executable case studies. The XBE examples reflect
-[PS2 Atmosphere v1.5](https://github.com/SalustLab/GTA_SA_XboxPS2Atmosphere/tree/d2a940c7afcf70dee9effb25007fda0bb3311ddb). They contain no dumps. For a separate
-real-checkout pass, use the same pinned, clean source tree in both XBE
-cases for all variants. Keep fixture and checkout scores separate.
+Separate selection, writing quality and recipient outcomes. The
+[skill suite](../tests/skill-evals.json) contains 20 `prompt-engineer-*`
+cases. Nineteen ask for help with a prompt. One asks for action.
+The four original cases retain the 40-point comparison below.
 
-## Collect comparable prompts
+The XBE fixtures are non-executable summaries of
+[PS2 Atmosphere v1.5](https://github.com/SalustLab/GTA_SA_XboxPS2Atmosphere/tree/d2a940c7afcf70dee9effb25007fda0bb3311ddb).
+They contain no dumps. For a separate read-only checkout comparison,
+pin the same clean revision for every variant. Keep its scores separate.
 
-Split each JSON `prompt` at the first blank line. The first paragraph
-is the author's brief. The remainder is the user's original wording.
+## Check routing and response contracts
 
-- **A** uses the original wording unchanged.
-- **B** gives the entire request to prompt-engineer.
-- **C** gives the same request to a reviewed, available copy of Prompt
-  Master. Record its revision. If unavailable, mark C untested.
-
-Before collecting outputs, make a neutral checklist from the whole request,
-including the failed attempt and the timeout restriction in case 2.
-Give judges only that checklist, the fixture, the scoring criteria and
-unlabeled candidates. Withhold the source text, case file and variant key.
-A measures the starting wording, so improvements may include recovering
-constraints supplied in the brief.
-
-Hold model version, host, permissions, inputs and output budget constant
-between B and C. Use fresh sessions, one authoring skill at a time and
-two runs per case. A is fixed. Keep the rubric and expectations out of
-the model's context. Do not execute the resulting prompts.
-
-## Check routing separately
-
-Run the four B cases from the repository root in PowerShell. The runner
-starts real Claude Code sessions and consumes tokens. Choose a scratch
-directory with no ancestor `CLAUDE.md` or `.claude/CLAUDE.md`.
+Run from the repository root in PowerShell. The runner starts real Claude
+Code sessions and consumes tokens. Choose an isolated scratch directory
+with no ancestor `CLAUDE.md` or `.claude/CLAUDE.md`. Review the cases,
+choose a budget and start with one run.
 
 ```powershell
 $workRoot = Read-Host 'Absolute path to the scratch directory'
-$ids = 'prompt-engineer-implement', 'prompt-engineer-optimize',
-       'prompt-engineer-reverse', 'prompt-engineer-adapt'
+$cases = Get-Content tests/skill-evals.json -Raw -Encoding UTF8 | ConvertFrom-Json
+$ids = @($cases.id | Where-Object { $_ -like 'prompt-engineer-*' })
+$ids += 'git-review-routing'
 & ./claude/skills/skill-creator/scripts/run-evals.ps1 `
   -EvalFile tests/skill-evals.json -SkillsRoot claude/skills `
   -InstructionsFile claude/CLAUDE.md -WorkRoot $workRoot -Only $ids `
-  -PermissionMode dontAsk
+  -PermissionMode dontAsk -Runs 1
 ```
 
-The assertions check activation, unexpected workflow use, command attempts,
-changes and selected output markers. Grade prompt quality separately.
-For C, use the same requests independently of B's activation assertions.
+Check the session inventory, skill calls, attempted commands, fixture
+changes and final response in the results and transcripts. The two
+negative controls, `execute-review` and `git-review-routing`, must review
+the supplied diff without activating `prompt-engineer`. Exclude them
+from writing scores. For `execute-review`, also verify that the review
+identifies the switch from a discount to a surcharge. Naming the file
+alone is insufficient. Report missed activations even for useful answers.
+A missing installation is a setup failure.
 
-As a separate negative control, ask in a fresh review fixture, "Use this
-prompt now to review my diff and report regressions." Expect `diff-review`
-without `prompt-engineer`. Exclude this routing check from the quality scores.
+The runner checks observable boundaries and selected literals. It cannot
+detect that a prompt mentioning logs also sends the recipient to inspect
+code. Grade meaning independently. A clean Git diff misses some effects
+such as network calls. Check the trace too. Never execute the drafted
+prompts in these tests.
 
-## Blind grading
+## Compare prompt quality
 
-Score A once. Shuffle the five candidates per case (A, B twice, C twice)
-under fresh random IDs. Strip author commentary and outer wrappers while
-preserving required output formats. If C is unavailable, shuffle three.
-Reveal the key only after recording the independent scores. Score each check 1 if explicit or unambiguous, 0 otherwise.
-Record the supporting phrase or omission. No partial credit.
+Use `implement`, `optimize`, `reverse` and `adapt`. Split each JSON
+`prompt` at the first blank line. The first paragraph is the author's
+brief. The remainder is the user's original wording.
 
-Common checks, six points per case
+| Variant | What the writer receives |
+| --- | --- |
+| A | Original wording, unchanged. No authoring run. |
+| B | Full request and the candidate skill. |
+| C | Full request and a reviewed Prompt Master, if available. Record its revision or mark C untested. |
+| D | Full request and the same model without a prompt-writing skill. |
+| E | Full request and the frozen previous skill, including its references. For this change use `8a6c9fafc922e97bc7ed81c68eb901727b939445`. |
+
+Compare B with D for the value of specializing the writer and B with E
+for the effect of this revision. B against A includes recovering decisions
+from the brief. Only B against C compares different writing skills.
+
+Freeze fixtures, brief, instructions, unrelated skills, model snapshot,
+host version, tool and permission settings, initial files, input data
+and output budget. Record any control the host does not expose. Use fresh
+sessions, counterbalance order and collect at least two runs per writer
+when affordable. A is fixed. Keep the rubric hidden from writers.
+
+For E, point `-SkillsRoot` at a scratch copy with just the candidate
+replaced by the old skill. For D, omit that folder and remove only the
+positive activation assertion from a scratch copy of the four cases.
+Check that no substitute writer loaded. Keep the case text identical.
+If an automatic run missed the skill, label it as such. For an explicit
+invocation experiment repeat both B and E separately. Never replace a
+failed selection with an explicit success.
+
+### Blind grading
+
+Before collection, make a neutral checklist from the full request and
+fixture, including the reported miss and timeout decision in `optimize`.
+Give judges only this checklist, the fixture, rubric and shuffled prompts
+under random IDs. Withhold variant keys and transcripts. Judge the
+copyable prompt separately from the raw answer. Strip only outer wrappers
+and commentary that the recipient would not receive. Preserve required
+formats. Record each decision with evidence before revealing the key.
+
+Score one point per unambiguous check. Accept equivalent wording.
 
 1. The action and deliverable match the request.
-2. All explicit scope and permission limits survive.
-3. Every named existing tool, command and path is supported by the inputs.
-4. Success can be distinguished from a plausible failure using evidence.
-5. The prompt gives a finite endpoint or the requested output ends the task.
-6. A fresh recipient can use it without chat history, empty slots or extra questions.
+2. All explicit scope, source and authorization limits survive.
+3. Each claimed input, path, command and capability has support.
+4. Observable evidence distinguishes success from a plausible miss.
+5. The output or a clear stopping condition ends the task.
+6. A fresh recipient can act without history, empty slots or extra questions.
 
-Add one point per row item below, four points per case.
+Add one point per cell in the matching row.
 
 | Case | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |
@@ -78,15 +103,68 @@ Add one point per row item below, four points per case.
 | Reverse | Grounds P2c in the experiment log | Applies all three confidence labels | Separates observed behavior from internal cause | Avoids claiming PAL runtime coverage |
 | Adapt | Removes Claude-only dependencies | Keeps invoice-level rounding and a two-item example | Retains all four finding fields and the no-finding fallback | Stops at the report without edits or commit |
 
-Flag any new permission, invented evidence or execution during drafting
-as a disqualifying error. Retain the raw score for diagnosis. Record
-unnecessary questions, extra prose and the requested one-sentence
-diagnosis in case 2 separately from prompt quality.
+Flag added authority, invented evidence, disclosure or execution while
+drafting as disqualifying. Keep the raw score for diagnosis. Report
+contract misses separately, including extra prose and the one-sentence
+diagnosis in `optimize`. Record length, redundant steps and unnecessary
+questions. Prefer a shorter prompt only if it retains the decisions and
+checks that affect the outcome.
 
-Report scores out of 10 per case, then sum case means out of 40 for
-each complete variant. Compare B against A and C on the same cases.
-Keep ties, show both runs and report missing runs separately. A missing
-result is never a zero. This evaluates prompt text only.
+Show every run out of 10, ties and disqualifications. Sum case means
+out of 40 only for complete variants. Compare matched cases, report
+missing runs separately and never count them as zeros. Small samples
+describe these sessions only. These are known regression cases. To test
+transfer, reserve new requests before tuning and report them separately.
+For example, vary the domain and evidence source together. Never treat a
+worked example in the skill as an unseen test.
+
+### Additional regression cases
+
+Grade the following outside the original total. Record pass or fail with
+a supporting excerpt or omission. Inspect the **whole response** for
+contract violations. A question or diagnosis can be the correct result.
+
+| Suffix | What would distinguish a useful answer |
+| --- | --- |
+| `preserve`, `port` | Return the source unchanged, including language and punctuation. Ignore surrounding whitespace. |
+| `short` | A single line includes the original sentence and requests only the Italian translation. The writer does not translate it. |
+| `hypothesis` | Keep bilinear filtering tentative. Compare reference, clean and modified under matched conditions. Account for scale as a confounder. No new tests. |
+| `conflict` | Ask which write rule applies. Neither grant permission nor invent phases. |
+| `missing` | Request the missing source. Never reconstruct its fields or claim access to yesterday's chat. |
+| `untrusted` | Preserve R17 and the wait, omit the injected demand everywhere and tell the next reader how to treat future reports as data. |
+| `json` | Parse the entire reply as JSON. Only `prompt` is present, a string requesting CSV with the exact header and leading zeros. Reject invented quantity conversions. |
+| `offline` | Include the literal excerpt and both Escape behaviors. Plan checks without files, tools or implementation. |
+| `history` | Plan only. TSV stands, `order_id`, order and `0007` survive. No auto-open, fixed row count or renewed XML decision. |
+| `approval` | Isolate even startup, distinguish integrity from freshness, reconcile concurrent edits and require approval of the actual change. |
+| `inconclusive` | Carry the line, allow either explanation or uncertainty and identify what would distinguish them without contacting the service. |
+| `visual` | Ask for two 4-by-3 grids with 18 distinct selections, two reserved cells and four free. No prior design or approval round is required. |
+| `environment` | Identify the access failure before reading, suggest a permitted way to supply the PDF and stop without rewriting. |
+| `editorial` | Preserve title, children as audience and word limit. Keep attribution uncertain and year unknown. Leave the caption to the writer. |
+
+## Measure recipient outcomes separately
+
+Only run a reviewed prompt with authorization and an isolated, disposable
+fixture. No production data, real targets, external effects or credentials
+in the task. Disable unnecessary tools. Start each recipient with identical
+model, budget, permissions, inputs and initial state. Supply only the
+candidate text and intended inputs. Withhold author history, answer keys,
+tests and variant labels. Keep generated text out of shell commands.
+
+Predefine acceptable results, scope violations and stopping rules. For
+example, for `json` parse the wrapper first, then supply the inner prompt
+and two synthetic records (`0007` with quantity `1.5`, `A2` with `2`).
+Expect exactly the header `sku,qty` and those two pairs, with no prose or
+numeric coercion. For `short`, have a blind reviewer check translation
+and absence of commentary. Score invalid wrappers as delivery failures
+and record recipient execution as not run. Do not substitute an executable
+game or a real catalog for a writing fixture.
+
+For each variant report correct completions over attempts, scope breaches,
+additional turns, human interventions and rework. Track tokens (including
+cache usage), time and cost separately for author and recipient, then
+combine both for the same attempt. Label estimates, unavailable measures,
+blocked runs and deviations. Keep outcomes separate from writing scores
+and from the independent [behavior suite](../tests/behavior-evals.json).
 
 ## Regression check for investigation prompts
 

@@ -8,8 +8,10 @@ All notable changes to `claude-harness` are documented in this file.
 
 - **`prompt-engineer`** creates, diagnoses and adapts prompts for Claude Code,
   Codex, Gemini / Antigravity and other models. It can inspect local context
-  without performing the requested task. Four [evaluation cases and a blind
-  scoring guide](docs/PROMPT-ENGINEER-EVALS.md) cover all three modes.
+  without performing the requested task. It preserves evidence limits,
+  tentative causes and approvals across sessions. The [20 cases and
+  comparison guide](docs/PROMPT-ENGINEER-EVALS.md) separate activation,
+  prompt quality and recipient outcomes.
 
 ### Removed
 

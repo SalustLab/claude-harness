@@ -4,13 +4,18 @@ Use the named destination even if the current session runs elsewhere.
 Select the relevant profile. If only the model name is known, assume
 no particular file access, editor, context window or API controls.
 
-## Project rules
+## What travels
 
-In the same checkout, cite the instructions the recipient loads
-(AGENTS.md, CLAUDE.md or GEMINI.md, as applicable). Highlight only
-constraints that govern this decision. If loading is uncertain, point
-to the relevant file. If the recipient cannot access it, include the
-necessary rules explicitly.
+Translate a host-specific instruction into the result it enforces.
+When the rule is supplied, carry it directly. Drop the source filename,
+hook or command unless the recipient actually needs and can use it.
+If an essential rule is hidden behind a command, obtain its definition
+before replacing it.
+
+In a shared checkout, cite applicable instructions the destination loads
+(AGENTS.md, CLAUDE.md or GEMINI.md). When access is uncertain, distinguish
+a rule the recipient can look up from context only the writer has. Include
+the latter. Carry any approval point even if its original hook is gone.
 
 ## Claude Code
 
@@ -30,16 +35,13 @@ Do not assume Claude hooks, a particular sandbox or the ability to delegate.
 Distinguish a repository session from a chat with supplied excerpts.
 For a plan or review artifact, specify its contents and destination.
 Do not assume a particular UI mode, browser, artifact writer or terminal.
-If an action needs approval, preserve the decision point in plain text.
 
 ## General LLM or unknown host
 
-Make the prompt portable. Put essential context beside the task and delimit
-source material when it could be mistaken for instructions. Refer only to
-inputs the recipient can access. For a chat with no tools, request analysis
-of supplied material and identify any missing evidence. Do not promise
-execution. If a required edit needs a different environment, flag the gap
-instead of quietly changing the deliverable.
+Describe the operation in ordinary language. In a chat without tools,
+include the needed excerpts and request only conclusions they support.
+If the requested result requires unavailable access (such as applying
+an edit), flag the gap before substituting a different deliverable.
 
 ## Porting example
 
@@ -53,6 +55,4 @@ excerpt and the convention that Escape closes the menu before clearing text.
 > With the menu closed, Escape should clear the query. Describe how to
 > verify both states and flag any missing context. Return a plan only.
 
-Include the supplied excerpt with the prompt. A mechanical filename
-substitution would lose the rule. If an essential convention is hidden
-behind a command, obtain its definition before replacing it.
+Append the supplied excerpt. A filename substitution would lose the rule.

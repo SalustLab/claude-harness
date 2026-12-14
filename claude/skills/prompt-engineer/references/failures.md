@@ -1,9 +1,16 @@
 # Diagnosing a prompt
 
-Find the first place a reasonable reader could comply and still fail.
-Use a reported miss to narrow the repair. Compare two candidate readings
-if the problem is ambiguity. Do not claim a rewrite fixed a model failure
-without a new run.
+Locate the first mismatch between what was requested, what reached
+the recipient and what they returned. Check the actual revision, input,
+access and competing instructions before blaming the wording.
+
+If the reader never received the attachment, suggest restoring access or ask for
+an accessible excerpt. If the evidence cannot support the requested
+certainty, name the missing observation. Neither calls for a stronger
+command or looser safeguards.
+
+When two readings fit the text, compare their consequences. Repair
+the one distinction that would have prevented the miss.
 
 | Symptom | What to check | Smallest useful repair |
 | --- | --- | --- |
@@ -17,11 +24,8 @@ without a new run.
 | Guesses a path or command | Is a concrete example mistaken for a fact? | Point to the actual source or let the agent locate the project's equivalent. |
 | Overfits one file | Is a lead phrased as a hard boundary? | Keep the lead and define scope by affected behavior. |
 | Wanders or loops | Is there a finite question or enough evidence to stop? | Name the decisive observation and the fallback if unavailable. |
+| Confirms the suspected cause by default | Does the question assume the answer? | Ask what observation could rule it out. |
 | Returns prose to a parser | Do examples contradict the output contract? | Keep the required fields and one valid example if needed. |
-
-A missing attachment, inaccessible tool or permission denial may fully
-explain the miss. Say what input is missing. More emphatic wording cannot
-supply it. Never relax a safeguard to make the prompt executable.
 
 ## Worked repair
 

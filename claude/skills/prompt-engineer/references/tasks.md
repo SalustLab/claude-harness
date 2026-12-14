@@ -1,6 +1,7 @@
-# Engineering tasks
+# Task patterns
 
-Use the requested deliverable to set the stopping point.
+Use only the distinctions that affect the requested outcome. For work
+in stages, say which result or approval permits the next action.
 
 ## Implementation
 
@@ -32,59 +33,54 @@ meaningful stage. For an open trade-off, ask for a recommendation tied to
 the user's constraints. Include rollback only where relevant. Finish with
 a usable plan and unresolved decisions. Do not start implementation.
 
-## Preparation before approval
+## Changes with external effects
 
-If writes require approval, protect the live target from the first call.
-Before initialization, import or a read, check for side effects such as
-creating files, updating metadata or triggering a sync. Until explicit
-approval, prepare in memory or on an isolated copy with no live effects.
-If isolation is uncertain, stop before the call and explain the risk.
+Protect the live target from the first call. Initialization, imports
+and even reads can write metadata, trigger sync or send notifications.
+Check before using them. Until the required approval, prepare in memory
+or on an isolated copy without live effects. If unsure, stop before the
+call. Approval of a preview covers only the agreed action and scope.
 
-## Backups and snapshots
+A matching checksum establishes integrity against a trusted digest.
+A snapshot may still be stale. Use it for a draft, then reconcile with
+current state. If others can write, guard the actual change against a
+newer revision. If that fails, preserve their work and reconcile again.
+Obtain fresh approval if the approved change would differ. If a safe
+comparison or write is impossible, stop at the draft.
 
-A matching checksum verifies integrity against a known digest. Freshness
-requires comparison with the live state. Use older snapshots only for
-preliminary planning. Before a final or irreversible change, capture the
-current state or reconcile the snapshot with it. If that is impossible,
-stop at the draft. If differences affect an approved plan, show the
-revision and get approval again before applying it.
+## Visual and creative work
 
-## Visual layout and curation
+Give the audience, intended effect and fixed constraints. Leave open
+choices to the recipient. For curation, honor preferences and ground
+selection in available signals such as usage, themes or contrast.
 
-Let the recipient choose groupings and highlights without asking the user
-to rank each item. Honor known preferences. Otherwise use observable
-criteria such as usage data, thematic fit or visual contrast. Compose
-within the actual grid, reserved space and capacity, balancing density
-and whitespace.
+For spatial work, show the composition at the actual dimensions.
+Check capacity, reserved areas and spacing. For approval of a redesign,
+compare current and proposed layouts before applying changes. Use real
+assets if available, otherwise labeled maps showing occupied, reserved
+and empty space. A new design may need only the proposal.
 
-Require a visual comparison of the current and proposed layouts before
-approval. Render both with the real assets when available. Otherwise
-show labeled grids or maps with occupied, reserved and empty positions
-so the user can judge the composition and verify that everything fits.
+## Feasibility
 
-## Fix feasibility
+Separate cause from what each allowed approach can change. A data
+difference might be fully correctable in code. A data edit might only
+mask a defect. Evaluate alternatives against the same constraints and
+distinguish a full fix from an approximation. Recommend a strategy only
+when requested and its conditions are met.
 
-Separate the cause, the feasible remedies and the recommended strategy.
-An asset difference may be correctable in code at runtime. A data change
-may also work around a code defect. Assess each allowed route on its
-evidence, distinguishing a full fix from a partial workaround. Propose
-a strategy only if requested and its conditions are met.
+## Investigations
 
-## Debugging and reverse engineering
+Keep the exact symptom and known baseline. Ask for the smallest
+permitted comparison that separates plausible explanations. Match
+inputs and conditions, varying one relevant factor when possible.
+For example, compare a reference with a clean port for pre-existing
+differences, then clean with modified for regressions. If both the
+input size and algorithm changed, timing alone cannot isolate either.
 
-Preserve the known baseline. When a reference, a clean baseline and a
-modified version exist, require all three under matched conditions.
-Compare the same input on the reference and clean version to identify
-pre-existing differences, then on clean and modified versions to isolate
-regressions. If evidence is missing, name the comparison needed and
-leave attribution open.
-
-### Debugging
-
-Preserve the exact symptom. Ask for the smallest permitted observation
-that distinguishes competing causes. For diagnosis alone, stop at a
-supported cause or the next discriminating check. For an authorized
-fix, verify the original failure is gone and nearby behavior still works.
+Stop at a supported answer or when permitted evidence runs out. State
+what remains uncertain and what missing observation would distinguish
+the alternatives. For an authorized fix, check the original failure
+and nearby behavior.
 
 ### Reverse engineering
 
@@ -95,6 +91,4 @@ location, trace or comparison. Separate facts, inferences and hypotheses
 using the project's notation when available. Do not transfer offsets or
 assume equivalent behavior across builds without evidence.
 
-Stop when the question is answered or available evidence runs out.
-Identify the missing observation and what it would distinguish. Leave
-patching, live execution and device access out of a static investigation.
+Leave patching, execution and device access out of static analysis.
