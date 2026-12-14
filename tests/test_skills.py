@@ -84,6 +84,11 @@ class SkillInvariants(unittest.TestCase):
                 self.assertIn("git rev-parse --show-toplevel", text)
                 self.assertIn("svn info --show-item wc-root", text)
 
+    def test_prompt_engineer_fences_missing_source_to_current_context(self):
+        pe = " ".join(read("prompt-engineer").split())
+        self.assertIn("current conversation or explicitly supplied project files", pe)
+        self.assertIn("without searching other conversations or running commands", pe)
+
     def test_git_evals_have_a_file_for_the_initial_commit(self):
         # run-evals.ps1 commits the base before it applies any fixture changes.
         for suite in ("skill-evals.json", "behavior-evals.json"):
