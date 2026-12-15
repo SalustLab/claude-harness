@@ -12,8 +12,8 @@ hook or command unless the recipient actually needs and can use it.
 If an essential rule is hidden behind a command, obtain its definition
 before replacing it.
 
-In a shared checkout, cite applicable instructions the destination loads
-(AGENTS.md, CLAUDE.md or GEMINI.md). When access is uncertain, distinguish
+In a shared checkout, cite a destination file only when an essential rule
+still needs to be looked up there. When access is uncertain, distinguish
 a rule the recipient can look up from context only the writer has. Include
 the latter. Carry any approval point even if its original hook is gone.
 

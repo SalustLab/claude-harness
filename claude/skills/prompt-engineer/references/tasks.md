@@ -7,9 +7,10 @@ in stages, say which result or approval permits the next action.
 
 Specify the externally visible change, the behavior that must survive
 and the authorized edit boundary. Leave internals open unless constrained.
-Ask for the narrowest check that would fail before the change and pass
-afterward. Add a negative case when a wrong implementation could otherwise
-pass. For a migration or a state change, preserve the actual rollback and
+Ask for a check that exposes the missing behavior before the change and
+passes afterward. Verify preserved behavior against the same baseline.
+Add a negative case when a wrong implementation could otherwise pass.
+For a migration or a state change, preserve the actual rollback and
 approval requirements. Stop after reporting the change and verification
 unless a further action was requested and authorized.
 
